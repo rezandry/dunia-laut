@@ -3,8 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Dunia Laut - Game Edukatif Interaktif untuk Balita dan Anak-anak">
+    <meta name="theme-color" content="#0284c7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Dunia Laut">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%230284c7' width='180' height='180' rx='40'/><text x='90' y='90' font-size='100' fill='white' text-anchor='middle' dominant-baseline='middle' font-family='Fredoka, sans-serif' font-weight='700'>🌊</text></svg>">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230284c7' width='192' height='192' rx='45'/><text x='96' y='96' font-size='120' fill='white' text-anchor='middle' dominant-baseline='middle' font-family='Fredoka, sans-serif' font-weight='700'>🌊</text></svg>">
     <title>Petualangan Garis Laut</title>
     <!-- Memuat Tailwind CSS untuk tata letak responsif -->
+        // Register Service Worker for PWA support
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((registration) => {
+                        console.log('Service Worker registered');
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker registration failed', error);
+                    });
+            });
+        }
+
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font bulat ramah anak -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -1034,6 +1057,19 @@
             loadLevel(0, false);
             renderFxLoop();
         };
+        // Register Service Worker for PWA support
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((registration) => {
+                        console.log('Service Worker registered');
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker registration failed', error);
+                    });
+            });
+        }
+
     </script>
 </body>
 </html>
