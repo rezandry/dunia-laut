@@ -2,7 +2,7 @@
   "name": "Dunia Mainan Laut - Koleksi Game Edukasi Balita",
   "short_name": "Dunia Laut",
   "description": "Koleksi game edukatif interaktif untuk balita dan anak-anak dengan tema laut yang menyenangkan dan mendidik.",
-  "start_url": "./homepage_dunia_mainan_laut.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
