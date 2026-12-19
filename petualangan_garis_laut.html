@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     
     <meta name="description" content="Dunia Laut - Game Edukatif Interaktif untuk Balita dan Anak-anak">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230284c7' width='192' height='192' rx='45'/><text x='96' y='96' font-size='120' fill='white' text-anchor='middle' dominant-baseline='middle' font-family='Fredoka, sans-serif' font-weight='700'>🌊</text></svg>">
@@ -25,6 +25,7 @@
             font-family: 'Fredoka', sans-serif;
             margin: 0;
             padding: 0;
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
             overflow: hidden;
             background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 38%, #0284c7 75%, #0369a1 100%);
             height: 100vh;
@@ -143,6 +144,10 @@
         }
         #char-group:active {
             cursor: grabbing;
+        }
+        /* Safe area padding for mobile navigation */
+        .pb-safe {
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
         }
     </style>
 </head>
