@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cerita Laut Bersama! - Buku Cerita Interaktif Balita</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font bulat ramah anak -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 36%, #0284c7 78%, #0369a1 100%);
+        }
+
+        /* Sinar matahari bawah laut */
+        .sun-rays {
+            position: absolute;
+            top: -15%;
+            left: -10%;
+            width: 120%;
+            height: 60%;
+            background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 50%, transparent 75%);
+            pointer-events: none;
+            z-index: 1;
+            animation: raySway 10s ease-in-out infinite alternate;
+        }
+        @keyframes raySway {
+            0% { transform: skewX(-5deg) scale(1); }
+            100% { transform: skewX(5deg) scale(1.05); }
+        }
+
+        /* Gelembung latar belakang mengambang */
+        .bg-bubble {
+            position: absolute;
+            bottom: -60px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.88), rgba(255,255,255,0.2) 65%, rgba(255,255,255,0.05) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            pointer-events: none;
+            z-index: 1;
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            15% { opacity: 0.7; }
+            50% { transform: translateY(-52vh) translateX(18px); }
+            85% { opacity: 0.6; }
+            100% { transform: translateY(-115vh) translateX(-14px); opacity: 0; }
+        }
+
+        /* Tombol 3D empuk */
+        .bubble-btn {
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.16), inset 0 3px 6px rgba(255, 255, 255, 0.6);
+        }
+        .bubble-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+        }
+
+        /* Level strip scroll */
+        .level-strip {
+            touch-action: pan-x;
+            scrollbar-width: none;
+        }
+        .level-strip::-webkit-scrollbar {
+            display: none;
+        }
+
+        .lvl-pill {
+            transition: all 0.18s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+        }
+        .lvl-pill.active-level {
+            transform: scale(1.14);
+            border: 3px solid #fef08a;
+            background-color: #f59e0b !important;
+            color: #ffffff !important;
+        }
+
+        /* Objek interaktif di dalam ilustrasi SVG */
+        .story-hotspot {
+            cursor: pointer;
+            transition: filter 0.25s ease;
+        }
+        .story-hotspot:hover {
+            filter: brightness(1.08);
+        }
+        .story-hotspot .hotspot-anim {
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .story-hotspot.found-pop .hotspot-anim {
+            animation: foundBounce 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 0 12px #fef08a);
+        }
+        @keyframes foundBounce {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.22) rotate(-5deg); }
+            70% { transform: scale(0.95) rotate(4deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* Transisi halaman buku */
+        .page-fade {
+            animation: pageFade 0.4s ease-out;
+        }
+        @keyframes pageFade {
+            0% { opacity: 0.35; transform: scale(0.97); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Pop-in modal */
+        .pop-in {
+            animation: popIn 0.42s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.45); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Latar Belakang: Sinar Matahari & Gelembung -->
+    <div class="sun-rays"></div>
+    <div id="bg-bubbles-container" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Header Atas -->
+    <header class="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 pt-2.5 pb-1">
+        <div class="flex items-center gap-2 bg-white/30 backdrop-blur-sm border-2 border-white/60 rounded-full px-3 sm:px-4 py-1 shadow-md">
+            <span class="text-xl sm:text-2xl">📖</span>
+            <h1 class="text-white font-bold text-base sm:text-xl tracking-wide drop-shadow">
+                Cerita Laut Bersama!
+            </h1>
+            <span id="header-page-badge" class="bg-amber-400 text-amber-950 font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-full shadow">
+                1/10
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Tombol Bacakan Cerita -->
+            <button onclick="readCurrentStory()"
+                class="bubble-btn bg-sky-100 hover:bg-white text-sky-800 rounded-full px-3 sm:px-4 h-10 sm:h-11 flex items-center gap-1.5 border-2 border-white font-bold text-sm sm:text-base">
+                <svg class="w-5 h-5 text-sky-600" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+                </svg>
+                <span class="hidden sm:inline">Bacakan Cerita</span>
+            </button>
+
+            <!-- Tombol Mute/Unmute -->
+            <button id="btn-sound" onclick="toggleSound()" aria-label="Suara"
+                class="bubble-btn bg-amber-400 hover:bg-amber-300 text-amber-950 rounded-full w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center border-2 border-white">
+                <svg id="icon-sound-on" class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07l-1.41-1.41a3 3 0 000-4.24l1.41-1.42z"/>
+                </svg>
+                <svg id="icon-sound-off" class="w-5 h-5 sm:w-6 sm:h-6 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                    <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/>
+                    <path d="M22 9l-6 6m0-6l6 6"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Area Utama Buku Cerita Interaktif (Co-Viewing) -->
+    <main class="relative z-10 flex-1 w-full flex flex-col items-center justify-center px-3 py-1.5 overflow-hidden">
+        <!-- Canvas partikel gelembung & bintang -->
+        <canvas id="fx-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-30"></canvas>
+
+        <div id="book-card" class="page-fade w-full max-w-5xl bg-white/95 rounded-[2rem] border-4 sm:border-6 border-amber-300 shadow-2xl overflow-hidden flex flex-col lg:flex-row h-full max-h-[calc(100vh-145px)]">
+            <!-- Sisi Kiri: Ilustrasi Interaktif SVG -->
+            <div class="relative w-full lg:w-[58%] h-[42%] lg:h-full bg-sky-500 flex items-center justify-center overflow-hidden shrink-0">
+                <div id="scene-container" class="w-full h-full flex items-center justify-center">
+                    <!-- Di-render otomatis oleh JS -->
+                </div>
+                <!-- Lencana kecil petunjuk sentuh -->
+                <div class="absolute bottom-2 left-2 bg-white/85 backdrop-blur-sm text-sky-900 font-bold text-[11px] sm:text-xs px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow border border-sky-200 pointer-events-none">
+                    👆 Ketuk gambar yang dicari ya!
+                </div>
+            </div>
+
+            <!-- Sisi Kanan: Teks Cerita, Prompt Orang Tua, & Kosakata -->
+            <div class="w-full lg:w-[42%] flex-1 p-3 sm:p-4 flex flex-col justify-between gap-2 bg-gradient-to-b from-amber-50 to-white overflow-hidden">
+                <div class="flex flex-col gap-2">
+                    <!-- Judul Adegan -->
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 id="story-title" class="text-sky-800 font-bold text-base sm:text-lg lg:text-xl leading-tight">
+                            1. Topi Merah Nemo
+                        </h2>
+                        <span id="story-emoji" class="text-xl sm:text-2xl lg:text-3xl shrink-0">🐠</span>
+                    </div>
+
+                    <!-- Narasi Cerita -->
+                    <p id="story-text" class="text-slate-700 text-xs sm:text-sm lg:text-[15px] font-medium leading-snug bg-white rounded-2xl p-2.5 sm:p-3 border-2 border-sky-100 shadow-sm">
+                        Pagi ini ikan badut kecil memakai topi merah barunya. Ia senang sekali berenang di dekat terumbu karang!
+                    </p>
+
+                    <!-- Prompt Pertanyaan Co-Viewing untuk Orang Tua -->
+                    <div class="bg-amber-100 border-2 border-amber-300 rounded-2xl p-2.5 sm:p-3 shadow-sm">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-amber-900 font-bold text-[11px] sm:text-xs flex items-center gap-1">
+                                <span>💬</span> Ajak Ngobrol (Orang Tua):
+                            </span>
+                            <button onclick="speakPrompt()" class="bg-amber-300 hover:bg-amber-400 text-amber-950 rounded-full px-2 py-0.5 text-[11px] font-bold shadow-sm transition active:scale-95">
+                                🔊 Tanya
+                            </button>
+                        </div>
+                        <p id="parent-prompt" class="text-amber-950 font-semibold text-xs sm:text-sm lg:text-[15px] leading-snug">
+                            "Coba cari benda laut yang warnanya sama dengan topi merah ini!"
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Kosakata Baru & Status Temuan -->
+                <div class="flex flex-col gap-1.5 pt-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] sm:text-xs font-bold text-sky-700">Kosakata:</span>
+                        <div id="vocab-container" class="flex flex-wrap gap-1.5">
+                            <!-- Chip kosakata -->
+                        </div>
+                    </div>
+                    <div id="found-feedback" class="hidden bg-emerald-100 border-2 border-emerald-400 text-emerald-900 font-bold text-[11px] sm:text-xs px-3 py-1 rounded-xl text-center">
+                        ⭐ Yeay! Kamu menemukannya!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Navigasi Bawah -->
+    <footer class="relative z-20 w-full px-2 sm:px-4 pb-2.5 pt-1 flex items-center justify-center gap-2 sm:gap-3">
+        <button onclick="prevPage()" aria-label="Sebelumnya"
+            class="bubble-btn bg-white/90 hover:bg-white text-sky-700 rounded-full w-11 h-11 sm:w-13 sm:h-13 flex items-center justify-center border-2 border-sky-200 shrink-0">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+            </svg>
+        </button>
+
+        <div id="level-selector" class="level-strip flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-[66vw] sm:max-w-[72vw] py-1 px-2 bg-white/25 backdrop-blur-sm border-2 border-white/45 rounded-full">
+            <!-- Tombol halaman 1-10 -->
+        </div>
+
+        <button onclick="nextPage()" aria-label="Berikutnya"
+            class="bubble-btn bg-emerald-400 hover:bg-emerald-300 text-white rounded-full w-11 h-11 sm:w-13 sm:h-13 flex items-center justify-center border-2 border-white shrink-0">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+            </svg>
+        </button>
+    </footer>
+
+    <!-- Modal Selesai Halaman / Lanjut ke Cerita Berikutnya -->
+    <div id="win-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-sky-950/50 backdrop-blur-sm p-4">
+        <div class="pop-in bg-white border-8 border-amber-300 rounded-[2.5rem] p-6 sm:p-8 max-w-sm w-full flex flex-col items-center text-center shadow-2xl">
+            <div class="flex items-center justify-center gap-2 mb-2 text-5xl sm:text-6xl">
+                <span class="animate-bounce" style="animation-delay: 0s;">⭐</span>
+                <span class="animate-bounce" style="animation-delay: 0.14s;">🌟</span>
+                <span class="animate-bounce" style="animation-delay: 0.28s;">⭐</span>
+            </div>
+            <h2 id="win-title" class="text-3xl sm:text-4xl font-bold text-sky-600 mb-1">Hebat!</h2>
+            <p id="win-subtitle" class="text-lg sm:text-xl font-semibold text-amber-500 mb-6">Kamu berhasil menemukannya!</p>
+
+            <div class="flex items-center gap-4 w-full justify-center">
+                <button id="win-btn-replay" onclick="loadPage(currentPageIndex)"
+                    class="bubble-btn bg-sky-400 hover:bg-sky-300 text-white rounded-full w-16 h-16 flex items-center justify-center border-4 border-white"
+                    aria-label="Ulangi">
+                    <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                </button>
+                <button id="win-btn-next" onclick="nextPage()"
+                    class="bubble-btn bg-emerald-500 hover:bg-emerald-400 text-white rounded-full px-8 py-4 text-2xl font-bold flex items-center gap-2 border-4 border-white">
+                    <span id="win-btn-next-label">Lanjut</span>
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. AUDIO ENGINE (WEB AUDIO API & WEB SPEECH API)
+           ========================================================= */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playPop() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.exponentialRampToValueAtTime(720, now + 0.12);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.15, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.18);
+        }
+
+        function playSuccessChime() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                const now = ctx.currentTime + i * 0.09;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.32);
+            });
+        }
+
+        function speakText(text) {
+            if (!soundEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'id-ID';
+                utter.rate = 0.92;
+                utter.pitch = 1.1;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            if (!soundEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        /* =========================================================
+           2. PARTIKEL GELEMBUNG & KONFETI (CANVAS)
+           ========================================================= */
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeFxCanvas() {
+            fxCanvas.width = fxCanvas.parentElement.clientWidth;
+            fxCanvas.height = fxCanvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resizeFxCanvas);
+
+        function spawnBurst(x, y, count = 18) {
+            const colors = ['#fef08a', '#ffffff', '#7dd3fc', '#f9a8d4', '#4ade80'];
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const s = 2 + Math.random() * 4.5;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(a) * s,
+                    vy: Math.sin(a) * s - 1.5,
+                    r: 5 + Math.random() * 8,
+                    alpha: 1,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    isBubble: Math.random() > 0.4
+                });
+            }
+        }
+
+        function animateFx() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy -= 0.03;
+                p.alpha -= 0.022;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                fxCtx.save();
+                fxCtx.globalAlpha = p.alpha;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                if (p.isBubble) {
+                    fxCtx.strokeStyle = '#ffffff';
+                    fxCtx.lineWidth = 2;
+                    fxCtx.stroke();
+                    fxCtx.fillStyle = 'rgba(255,255,255,0.28)';
+                    fxCtx.fill();
+                } else {
+                    fxCtx.fillStyle = p.color;
+                    fxCtx.fill();
+                }
+                fxCtx.restore();
+            }
+            requestAnimationFrame(animateFx);
+        }
+
+        /* =========================================================
+           3. DATA 10 HALAMAN CERITA INTERAKTIF (CO-VIEWING)
+           ========================================================= */
+        const PAGES = [
+            {
+                id: 1, emoji: '🐠',
+                title: '1. Topi Merah Ikan Badut',
+                story: 'Pagi ini ikan badut kecil memakai topi merah barunya. Ia senang sekali berenang di dekat terumbu karang!',
+                prompt: 'Coba cari benda laut yang warnanya sama dengan topi merah ini!',
+                vocab: ['Topi', 'Merah', 'Kepiting'],
+                targetMsg: 'Yeay! Kepiting merah warnanya sama dengan topi!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0ea5e9"/>
+                        <path d="M0,248 Q150,220 300,250 T500,240 L500,300 L0,300 Z" fill="#fde68a"/>
+                        <path d="M55,248 Q35,190 60,150" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round"/>
+                        <!-- Ikan Badut Bertopi Merah -->
+                        <g transform="translate(150,145)">
+                            <path d="M-48,0 Q-82,-32 -88,0 Q-82,32 -48,0 Z" fill="#f97316" stroke="#1e293b" stroke-width="5"/>
+                            <ellipse cx="10" cy="0" rx="58" ry="38" fill="#fb923c" stroke="#1e293b" stroke-width="5"/>
+                            <path d="M-20,-32 Q-12,0 -20,32 L-4,36 Q4,0 -4,-36 Z" fill="#fff" stroke="#1e293b" stroke-width="3"/>
+                            <path d="M18,-36 Q26,0 18,36 L34,34 Q42,0 34,-34 Z" fill="#fff" stroke="#1e293b" stroke-width="3"/>
+                            <circle cx="44" cy="-8" r="8" fill="#fff"/>
+                            <circle cx="46" cy="-8" r="4.5" fill="#0f172a"/>
+                            <!-- Topi Merah -->
+                            <path d="M-12,-34 Q18,-80 48,-32 Z" fill="#ef4444" stroke="#991b1b" stroke-width="4" stroke-linejoin="round"/>
+                            <circle cx="18" cy="-64" r="7" fill="#fef08a"/>
+                        </g>
+                        <!-- Target: Kepiting Merah -->
+                        <g class="story-hotspot" data-target="true" transform="translate(365,222)">
+                            <path d="M-42,6 Q-62,-10 -66,10 M42,6 Q62,-10 66,10" fill="none" stroke="#dc2626" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M-38,-14 Q-62,-32 -54,-50 C-38,-56 -32,-38 -40,-30" fill="#ef4444" stroke="#991b1b" stroke-width="4"/>
+                            <path d="M38,-14 Q62,-32 54,-50 C38,-56 32,-38 40,-30" fill="#ef4444" stroke="#991b1b" stroke-width="4"/>
+                            <ellipse cx="0" cy="4" rx="44" ry="28" fill="#ef4444" stroke="#991b1b" stroke-width="5"/>
+                            <circle cx="-16" cy="-26" r="9" fill="#fff" stroke="#991b1b" stroke-width="3"/>
+                            <circle cx="16" cy="-26" r="9" fill="#fff" stroke="#991b1b" stroke-width="3"/>
+                            <circle cx="-16" cy="-26" r="4.5" fill="#0f172a"/>
+                            <circle cx="16" cy="-26" r="4.5" fill="#0f172a"/>
+                            <path d="M-12,12 Q0,22 12,12" fill="none" stroke="#7f1d1d" stroke-width="4" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 2, emoji: '🐢',
+                title: '2. Penyu Berenang Pelan',
+                story: 'Penyu laut berenang dengan tenang melewati rumput laut yang bergoyang lembut.',
+                prompt: 'Bagaimana cara penyu berenang? Coba tirukan gerakannya, lalu ketuk penyunya!',
+                vocab: ['Penyu', 'Pelan', 'Rumput Laut'],
+                targetMsg: 'Pintar! Penyu berenang dengan siripnya yang panjang!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0369a1"/>
+                        <path d="M0,250 Q150,225 300,252 T500,242 L500,300 L0,300 Z" fill="#fcd34d"/>
+                        <path d="M80,250 Q60,180 86,130 M420,248 Q445,175 415,120" fill="none" stroke="#10b981" stroke-width="20" stroke-linecap="round"/>
+                        <!-- Target: Penyu Laut -->
+                        <g class="story-hotspot" data-target="true" transform="translate(250,150)">
+                            <path d="M-50,-16 Q-105,-58 -115,-22 Q-110,16 -52,16 Z" fill="#86efac" stroke="#166534" stroke-width="5"/>
+                            <path d="M50,-16 Q105,-58 115,-22 Q110,16 52,16 Z" fill="#86efac" stroke="#166534" stroke-width="5"/>
+                            <circle cx="0" cy="-64" r="28" fill="#a7f3d0" stroke="#166534" stroke-width="5"/>
+                            <circle cx="-10" cy="-70" r="5.5" fill="#0f172a"/>
+                            <circle cx="10" cy="-70" r="5.5" fill="#0f172a"/>
+                            <ellipse cx="0" cy="6" rx="64" ry="54" fill="#65a30d" stroke="#1a2e05" stroke-width="6"/>
+                            <polygon points="0,-24 26,-10 26,18 0,32 -26,18 -26,-10" fill="#a3e635" stroke="#365314" stroke-width="4"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 3, emoji: '🐙',
+                title: '3. Gurita Mencari Peti',
+                story: 'Gurita ungu melihat sesuatu berkilau di atas pasir. Sepertinya ada peti harta karun!',
+                prompt: 'Di mana peti harta karunnya bersembunyi? Coba tunjuk dan ketuk bersama ya!',
+                vocab: ['Gurita', 'Berkilau', 'Peti'],
+                targetMsg: 'Hebat! Itu dia peti harta karunnya!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0284c7"/>
+                        <path d="M0,248 Q160,220 320,250 T500,240 L500,300 L0,300 Z" fill="#fde68a"/>
+                        <!-- Gurita Kiri -->
+                        <g transform="translate(150,145)">
+                            <path d="M-36,24 Q-68,54 -72,30 M-18,36 Q-34,76 -26,64 M18,36 Q34,76 26,64 M36,24 Q68,54 72,30" fill="none" stroke="#c026d3" stroke-width="14" stroke-linecap="round"/>
+                            <ellipse cx="0" cy="0" rx="52" ry="46" fill="#e879f9" stroke="#86198f" stroke-width="5"/>
+                            <circle cx="-18" cy="4" r="11" fill="#fff"/>
+                            <circle cx="18" cy="4" r="11" fill="#fff"/>
+                            <circle cx="-17" cy="4" r="6" fill="#0f172a"/>
+                            <circle cx="19" cy="4" r="6" fill="#0f172a"/>
+                        </g>
+                        <!-- Target: Peti Harta Karun -->
+                        <g class="story-hotspot" data-target="true" transform="translate(365,212)">
+                            <rect x="-56" y="-22" width="112" height="58" rx="10" fill="#b45309" stroke="#78350f" stroke-width="5"/>
+                            <path d="M-60,-20 Q-60,-62 0,-62 Q60,-62 60,-20 Z" fill="#d97706" stroke="#78350f" stroke-width="5"/>
+                            <rect x="-32" y="-60" width="12" height="96" fill="#facc15"/>
+                            <rect x="20" y="-60" width="12" height="96" fill="#facc15"/>
+                            <rect x="-12" y="-28" width="24" height="22" rx="5" fill="#fef08a" stroke="#ca8a04" stroke-width="4"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 4, emoji: '🐬',
+                title: '4. Lumba-lumba Melompat',
+                story: 'Lumba-lumba biru melompat tinggi sekali melewati pelangi laut yang indah!',
+                prompt: 'Warna apa saja yang ada di pelangi laut? Coba sebutkan, lalu ketuk pelanginya!',
+                vocab: ['Lumba-lumba', 'Melompat', 'Pelangi'],
+                targetMsg: 'Indah sekali! Pelanginya berwarna-warni!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0284c7"/>
+                        <path d="M0,255 Q150,230 300,256 T500,248 L500,300 L0,300 Z" fill="#fde68a"/>
+                        <!-- Target: Pelangi Laut -->
+                        <g class="story-hotspot" data-target="true">
+                            <path d="M120,252 A130,130 0 0,1 380,252" fill="none" stroke="#f87171" stroke-width="18"/>
+                            <path d="M140,252 A110,110 0 0,1 360,252" fill="none" stroke="#facc15" stroke-width="18"/>
+                            <path d="M160,252 A90,90 0 0,1 340,252" fill="none" stroke="#4ade80" stroke-width="18"/>
+                        </g>
+                        <!-- Lumba-lumba -->
+                        <g transform="translate(240,120) rotate(-14)">
+                            <path d="M-12,-28 Q-28,-66 -46,-62 Q-28,-38 -32,-16 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="4"/>
+                            <path d="M-66,18 C-56,-34 -6,-56 42,-42 C64,-36 74,-20 80,-8 L112,2 C118,5 116,14 106,14 L72,8 C60,26 16,38 -28,28 Z" fill="#60a5fa" stroke="#1e3a8a" stroke-width="5"/>
+                            <circle cx="56" cy="-16" r="6" fill="#0f172a"/>
+                            <circle cx="58" cy="-18" r="2" fill="#fff"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 5, emoji: '⭐',
+                title: '5. Bintang Laut Tertidur',
+                story: 'Di dasar laut berpasir, ada bintang laut yang sedang tidur nyenyak dengan senyum manis.',
+                prompt: 'Ayo kita hitung bersama ada berapa tangan bintang laut! Ketuk bintangnya ya!',
+                vocab: ['Bintang Laut', 'Tidur', 'Hitung'],
+                targetMsg: 'Betul! Bintang laut punya lima tangan!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0ea5e9"/>
+                        <path d="M0,220 Q150,195 300,225 T500,215 L500,300 L0,300 Z" fill="#fde68a"/>
+                        <g class="story-hotspot" data-target="true" transform="translate(250,165)">
+                            <path d="M0,-80 C12,-80 20,-42 28,-34 C36,-26 76,-36 78,-22 C80,-8 46,8 44,18 C42,28 62,64 46,72 C30,80 12,44 0,44 C-12,44 -30,80 -46,72 C-62,64 -42,28 -44,18 C-46,8 -80,-8 -78,-22 C-76,-36 -36,-26 -28,-34 C-20,-42 -12,-80 0,-80 Z"
+                                  fill="#fb7185" stroke="#be123c" stroke-width="6" stroke-linejoin="round"/>
+                            <path d="M-24,-6 Q-14,4 -4,-6 M4,-6 Q14,4 24,-6" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+                            <path d="M-10,14 Q0,24 10,14" fill="none" stroke="#881337" stroke-width="4" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 6, emoji: '🪼',
+                title: '6. Ubur-ubur Pastel',
+                story: 'Ubur-ubur merah muda melayang naik dan turun seperti payung yang lembut di dalam air.',
+                prompt: 'Menurutmu ubur-ubur ini mirip benda apa di rumah? Payung atau bola? Ketuk ya!',
+                vocab: ['Ubur-ubur', 'Melayang', 'Lembut'],
+                targetMsg: 'Iya! Bentuknya mirip payung yang lembut!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0369a1"/>
+                        <g class="story-hotspot" data-target="true" transform="translate(250,130)">
+                            <path d="M-48,26 Q-64,68 -44,106 M-18,32 Q-26,76 -12,116 M18,32 Q28,76 14,116 M48,26 Q64,68 44,106" fill="none" stroke="#f9a8d4" stroke-width="11" stroke-linecap="round"/>
+                            <path d="M-76,22 C-76,-58 76,-58 76,22 Q60,38 42,26 Q22,40 0,26 Q-22,40 -42,26 Q-60,38 -76,22 Z" fill="#f472b6" stroke="#be185d" stroke-width="5"/>
+                            <circle cx="-24" cy="-2" r="8" fill="#0f172a"/>
+                            <circle cx="24" cy="-2" r="8" fill="#0f172a"/>
+                            <path d="M-12,12 Q0,22 12,12" fill="none" stroke="#831843" stroke-width="4.5" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 7, emoji: '🦪',
+                title: '7. Mutiara yang Berkilau',
+                story: 'Kerang merah muda membuka cangkangnya pelan-pelan. Di dalamnya ada mutiara bulat yang bersinar!',
+                prompt: 'Bentuk mutiara ini bulat seperti apa ya? Coba ketuk mutiaranya!',
+                vocab: ['Kerang', 'Mutiara', 'Bulat'],
+                targetMsg: 'Benar! Mutiara bulat bersinar cantik!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0ea5e9"/>
+                        <path d="M0,248 Q150,222 300,250 T500,240 L500,300 L0,300 Z" fill="#fde68a"/>
+                        <path d="M150,210 Q250,260 350,210 Q340,145 250,140 Q160,145 150,210 Z" fill="#f9a8d4" stroke="#be185d" stroke-width="5"/>
+                        <path d="M150,155 Q175,65 250,55 Q325,65 350,155 Z" fill="#f472b6" stroke="#be185d" stroke-width="5"/>
+                        <g class="story-hotspot" data-target="true" transform="translate(250,185)">
+                            <circle cx="0" cy="0" r="36" fill="#fef9c3" stroke="#facc15" stroke-width="5"/>
+                            <ellipse cx="-12" cy="-12" rx="10" ry="6" transform="rotate(-30 -12 -12)" fill="#fff"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 8, emoji: '🐡',
+                title: '8. Ikan Buntal Kaget',
+                story: 'Waaah! Ikan buntal kuning mengembang seperti bola saat terkejut melihat gelembung besar!',
+                prompt: 'Coba tirukan pipi kembung ikan buntal! Lalu ketuk ikan buntalnya ya!',
+                vocab: ['Ikan Buntal', 'Kembung', 'Bola'],
+                targetMsg: 'Lucu sekali! Ikan buntalnya bulat menggemaskan!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0284c7"/>
+                        <g class="story-hotspot" data-target="true" transform="translate(250,150)">
+                            <circle cx="0" cy="0" r="68" fill="#fde047" stroke="#ca8a04" stroke-width="6"/>
+                            <circle cx="-22" cy="-14" r="11" fill="#fff"/>
+                            <circle cx="22" cy="-14" r="11" fill="#fff"/>
+                            <circle cx="-22" cy="-14" r="5.5" fill="#0f172a"/>
+                            <circle cx="22" cy="-14" r="5.5" fill="#0f172a"/>
+                            <circle cx="0" cy="14" r="10" fill="#fb7185" stroke="#9f1239" stroke-width="4"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 9, emoji: '🫧',
+                title: '9. Gelembung Besar & Kecil',
+                story: 'Blub blub blub! Ada gelembung besar dan gelembung kecil melayang menuju permukaan air.',
+                prompt: 'Mana gelembung yang paling BESAR? Coba ketuk gelembung yang paling besar!',
+                vocab: ['Gelembung', 'Besar', 'Kecil'],
+                targetMsg: 'Tepat sekali! Itu gelembung yang paling besar!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0369a1"/>
+                        <circle cx="130" cy="180" r="24" fill="rgba(186,230,253,0.45)" stroke="#fff" stroke-width="4"/>
+                        <circle cx="385" cy="195" r="30" fill="rgba(186,230,253,0.45)" stroke="#fff" stroke-width="4"/>
+                        <g class="story-hotspot" data-target="true" transform="translate(255,145)">
+                            <circle cx="0" cy="0" r="68" fill="rgba(186,230,253,0.55)" stroke="#fff" stroke-width="6"/>
+                            <ellipse cx="-22" cy="-24" rx="18" ry="9" transform="rotate(-32 -22 -24)" fill="#fff" opacity="0.85"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 10, emoji: '🎉',
+                title: '10. Pesta Teman Laut!',
+                story: 'Semua teman laut berkumpul bersama untuk bermain. Ada ikan badut, bintang laut, dan ubur-ubur!',
+                prompt: 'Siapa teman laut favoritmu dari cerita ini? Ceritakan pada Ayah atau Bunda ya!',
+                vocab: ['Teman', 'Bersama', 'Senang'],
+                targetMsg: 'Hore! Terima kasih sudah membaca cerita bersama!',
+                svg: `
+                    <svg viewBox="0 0 500 300" class="w-full h-full">
+                        <rect width="500" height="300" fill="#0284c7"/>
+                        <path d="M0,248 Q160,220 320,250 T500,240 L500,300 L0,300 Z" fill="#fde68a"/>
+                        <g class="story-hotspot" data-target="true" transform="translate(115,155)">
+                            <path d="M0,-44 C8,-44 12,-20 18,-14 C24,-8 46,-16 48,-6 C50,4 28,14 26,20 C24,26 36,46 26,52 C16,58 6,34 0,34 C-6,34 -16,58 -26,52 C-36,46 -24,26 -26,20 C-28,14 -50,4 -48,-6 C-46,-16 -24,-8 -18,-14 C-12,-20 -8,-44 0,-44 Z" fill="#fb7185" stroke="#be123c" stroke-width="4"/>
+                        </g>
+                        <g class="story-hotspot" data-target="true" transform="translate(255,155)">
+                            <ellipse cx="0" cy="0" rx="52" ry="34" fill="#fb923c" stroke="#1e293b" stroke-width="5"/>
+                            <path d="M-24,-28 Q-16,0 -24,28 L-10,30 Q-4,0 -10,-30 Z" fill="#fff"/>
+                            <circle cx="30" cy="-6" r="7" fill="#fff"/>
+                            <circle cx="32" cy="-6" r="4" fill="#0f172a"/>
+                        </g>
+                        <g class="story-hotspot" data-target="true" transform="translate(390,145)">
+                            <path d="M-40,18 C-40,-40 40,-40 40,18 Q24,28 10,20 Q0,30 -10,20 Q-24,28 -40,18 Z" fill="#f9a8d4" stroke="#be185d" stroke-width="4"/>
+                            <path d="M-22,22 Q-28,50 -18,74 M0,24 Q0,54 4,78 M22,22 Q28,50 18,74" fill="none" stroke="#f9a8d4" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                `
+            }
+        ];
+
+        /* =========================================================
+           4. RENDERING & INTERAKSI CO-VIEWING
+           ========================================================= */
+        let currentPageIndex = 0;
+        let readPages = new Set();
+
+        function createBgBubbles() {
+            const c = document.getElementById('bg-bubbles-container');
+            for (let i = 0; i < 16; i++) {
+                const b = document.createElement('div');
+                b.className = 'bg-bubble';
+                const s = 14 + Math.random() * 34;
+                b.style.width = `${s}px`;
+                b.style.height = `${s}px`;
+                b.style.left = `${Math.random() * 100}vw`;
+                b.style.animationDuration = `${8 + Math.random() * 10}s`;
+                b.style.animationDelay = `${Math.random() * 8}s`;
+                c.appendChild(b);
+            }
+        }
+
+        function renderLevelSelector() {
+            const container = document.getElementById('level-selector');
+            container.innerHTML = '';
+            PAGES.forEach((p, idx) => {
+                const btn = document.createElement('button');
+                const isActive = idx === currentPageIndex;
+                const isDone = readPages.has(p.id);
+                btn.className = `lvl-pill shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-full font-bold text-sm sm:text-base flex items-center justify-center relative border-2 border-white ${
+                    isActive ? 'active-level' : isDone ? 'bg-emerald-400 text-white' : 'bg-white/85 text-sky-800'
+                }`;
+                btn.textContent = p.id;
+                if (isDone) {
+                    const star = document.createElement('span');
+                    star.className = 'absolute -top-1.5 -right-1 text-xs drop-shadow';
+                    star.textContent = '⭐';
+                    btn.appendChild(star);
+                }
+                btn.onclick = () => loadPage(idx);
+                container.appendChild(btn);
+            });
+        }
+
+        function loadPage(idx) {
+            currentPageIndex = idx;
+            const p = PAGES[idx];
+
+            document.getElementById('win-modal').classList.add('hidden');
+            document.getElementById('win-modal').classList.remove('flex');
+            document.getElementById('header-page-badge').textContent = `${p.id}/10`;
+            document.getElementById('story-title').textContent = p.title;
+            document.getElementById('story-emoji').textContent = p.emoji;
+            document.getElementById('story-text').textContent = p.story;
+            document.getElementById('parent-prompt').textContent = `"${p.prompt}"`;
+
+            const feedback = document.getElementById('found-feedback');
+            feedback.classList.add('hidden');
+
+            const card = document.getElementById('book-card');
+            card.classList.remove('page-fade');
+            void card.offsetWidth;
+            card.classList.add('page-fade');
+
+            // Render kosakata chips
+            const vocabBox = document.getElementById('vocab-container');
+            vocabBox.innerHTML = '';
+            p.vocab.forEach((word) => {
+                const chip = document.createElement('button');
+                chip.className = 'bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs px-2.5 py-1 rounded-full border border-sky-300 transition active:scale-95';
+                chip.textContent = word;
+                chip.onclick = () => {
+                    playPop();
+                    speakText(word);
+                };
+                vocabBox.appendChild(chip);
+            });
+
+            // Render SVG interaktif
+            const sceneBox = document.getElementById('scene-container');
+            sceneBox.innerHTML = p.svg;
+
+            // Bungkus isi tiap hotspot agar animasi scale/rotate tidak menimpa posisi translate() SVG
+            sceneBox.querySelectorAll('.story-hotspot').forEach((el) => {
+                const inner = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                inner.setAttribute('class', 'hotspot-anim');
+                while (el.firstChild) {
+                    inner.appendChild(el.firstChild);
+                }
+                el.appendChild(inner);
+
+                el.addEventListener('click', (e) => {
+                    ensureAudio();
+                    playSuccessChime();
+                    el.classList.remove('found-pop');
+                    void el.offsetWidth;
+                    el.classList.add('found-pop');
+
+                    const cr = fxCanvas.getBoundingClientRect();
+                    spawnBurst(e.clientX - cr.left, e.clientY - cr.top, 20);
+
+                    feedback.textContent = `⭐ ${p.targetMsg}`;
+                    feedback.classList.remove('hidden');
+                    readPages.add(p.id);
+                    renderLevelSelector();
+                    speakText(p.targetMsg);
+
+                    // Tampilkan popup lanjut ke cerita berikutnya setelah jeda singkat
+                    setTimeout(() => {
+                        const modal = document.getElementById('win-modal');
+                        const isLastPage = currentPageIndex >= PAGES.length - 1;
+                        document.getElementById('win-title').textContent = isLastPage
+                            ? 'Selesai!'
+                            : 'Hebat!';
+                        document.getElementById('win-subtitle').textContent = isLastPage
+                            ? 'Semua cerita sudah dibaca bersama!'
+                            : p.targetMsg;
+                        document.getElementById('win-btn-next-label').textContent = isLastPage
+                            ? 'Ulangi'
+                            : 'Lanjut';
+                        document.getElementById('win-btn-next').onclick = () => {
+                            if (isLastPage) {
+                                loadPage(0);
+                            } else {
+                                nextPage();
+                            }
+                        };
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                    }, 1100);
+                });
+            });
+
+            renderLevelSelector();
+
+            // Bacakan cerita otomatis begitu masuk halaman/level
+            setTimeout(() => {
+                if (soundEnabled) {
+                    speakText(`${p.story} ${p.prompt}`);
+                }
+            }, 350);
+        }
+
+        function readCurrentStory() {
+            const p = PAGES[currentPageIndex];
+            playPop();
+            speakText(p.story);
+        }
+
+        function speakPrompt() {
+            const p = PAGES[currentPageIndex];
+            playPop();
+            speakText(p.prompt);
+        }
+
+        function prevPage() {
+            playPop();
+            loadPage((currentPageIndex - 1 + PAGES.length) % PAGES.length);
+        }
+
+        function nextPage() {
+            playPop();
+            loadPage((currentPageIndex + 1) % PAGES.length);
+        }
+
+        window.addEventListener('load', () => {
+            createBgBubbles();
+            resizeFxCanvas();
+            animateFx();
+            loadPage(0);
+        });
+    </script>
+</body>
+</html>

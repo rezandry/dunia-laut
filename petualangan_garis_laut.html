@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Petualangan Garis Laut</title>
+    <!-- Memuat Tailwind CSS untuk tata letak responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font bulat ramah anak -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Pengaturan dasar agar nyaman disentuh balita */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 38%, #0284c7 75%, #0369a1 100%);
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Sinar matahari bawah laut */
+        .sun-rays {
+            position: absolute;
+            top: -12%;
+            left: -10%;
+            width: 120%;
+            height: 60%;
+            background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 50%, transparent 75%);
+            pointer-events: none;
+            z-index: 1;
+            animation: raySway 9s ease-in-out infinite alternate;
+        }
+
+        @keyframes raySway {
+            0% { transform: skewX(-6deg) scale(1); }
+            100% { transform: skewX(6deg) scale(1.06); }
+        }
+
+        /* Gelembung latar belakang mengapung */
+        .bg-bubble {
+            position: absolute;
+            bottom: -60px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(255,255,255,0.2) 65%, rgba(255,255,255,0.05) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            pointer-events: none;
+            z-index: 1;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            15% { opacity: 0.7; }
+            50% { transform: translateY(-55vh) translateX(20px); }
+            85% { opacity: 0.6; }
+            100% { transform: translateY(-118vh) translateX(-14px); opacity: 0; }
+        }
+
+        /* Rumput laut bergoyang lembut */
+        .seaweed {
+            transform-origin: bottom center;
+            animation: sway 4s ease-in-out infinite alternate;
+        }
+        .seaweed-delay {
+            animation-delay: -2s;
+            animation-duration: 4.8s;
+        }
+
+        @keyframes sway {
+            0% { transform: rotate(-7deg); }
+            100% { transform: rotate(7deg); }
+        }
+
+        /* Tombol 3D empuk bergaya gelembung */
+        .bubble-btn {
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18), inset 0 4px 8px rgba(255, 255, 255, 0.65);
+        }
+        .bubble-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Animasi tombol level aktif */
+        .lvl-pill {
+            transition: all 0.18s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+        }
+        .lvl-pill.active-level {
+            transform: scale(1.12);
+            border: 3px solid #fef08a;
+            background-color: #f59e0b !important;
+            color: #ffffff !important;
+        }
+
+        /* Animasi pop-in modal kemenangan */
+        .pop-in {
+            animation: popIn 0.42s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.45); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Scroll horizontal mulus untuk pemilih level 1-10 di layar kecil */
+        .level-strip {
+            touch-action: pan-x;
+            scrollbar-width: none;
+        }
+        .level-strip::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* SVG interaksi */
+        #game-stage {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        #guide-path-dash {
+            animation: dashFlow 1.6s linear infinite;
+        }
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -44; }
+        }
+        #char-group {
+            cursor: grab;
+        }
+        #char-group:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Latar Belakang: Sinar Matahari & Gelembung -->
+    <div class="sun-rays"></div>
+    <div id="bg-bubbles-container" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Dasar Laut: Pasir, Karang, dan Rumput Laut -->
+    <div class="absolute bottom-0 left-0 w-full pointer-events-none z-0 overflow-hidden leading-none">
+        <svg viewBox="0 0 1200 180" preserveAspectRatio="none" class="w-full h-24 sm:h-32 md:h-36">
+            <!-- Rumput Laut Kiri -->
+            <g class="seaweed" transform="translate(75, 155)">
+                <path d="M0,0 Q-22,-48 6,-95 T-12,-145" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round"/>
+                <path d="M26,5 Q45,-35 18,-82 T34,-122" fill="none" stroke="#059669" stroke-width="15" stroke-linecap="round"/>
+            </g>
+            <!-- Rumput Laut Kanan -->
+            <g class="seaweed seaweed-delay" transform="translate(1095, 158)">
+                <path d="M0,0 Q24,-45 -6,-95 T14,-145" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round"/>
+                <path d="M-28,6 Q-46,-32 -20,-78 T-35,-112" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="round"/>
+            </g>
+            <!-- Batu Karang -->
+            <path d="M170,175 Q205,115 260,130 Q305,110 340,175 Z" fill="#0f766e" opacity="0.65"/>
+            <path d="M860,175 Q905,105 965,125 Q1020,98 1065,175 Z" fill="#0f766e" opacity="0.6"/>
+            <!-- Pasir Laut -->
+            <path d="M0,122 Q300,92 600,128 T1200,116 L1200,180 L0,180 Z" fill="#fde68a"/>
+            <path d="M0,140 Q350,115 700,146 T1200,136 L1200,180 L0,180 Z" fill="#fcd34d"/>
+        </svg>
+    </div>
+
+    <!-- Header Atas: Judul, Instruksi, Tombol Dengarkan Lagi, Suara & Ulangi -->
+    <header class="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 pt-3 pb-1">
+        <!-- Judul & Badge Level -->
+        <div class="flex items-center gap-2 bg-white/25 backdrop-blur-sm border-2 border-white/50 rounded-full px-3 sm:px-4 py-1.5 shadow-md">
+            <span class="text-xl sm:text-2xl">🌊</span>
+            <h1 class="text-white font-bold text-base sm:text-xl tracking-wide drop-shadow">
+                Petualangan Garis Laut
+            </h1>
+            <span id="header-level-badge" class="bg-amber-400 text-amber-950 font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-full shadow">
+                1/10
+            </span>
+        </div>
+
+        <!-- Tombol Aksi Kanan -->
+        <div class="flex items-center gap-2">
+            <!-- Tombol Dengarkan Lagi (Web Speech API) -->
+            <button id="btn-speak" onclick="speakInstruction()" aria-label="Dengarkan Lagi"
+                class="bubble-btn bg-sky-100 hover:bg-white text-sky-800 rounded-full px-3 sm:px-4 h-11 sm:h-12 flex items-center gap-1.5 border-2 border-white font-bold text-sm sm:text-base">
+                <svg class="w-6 h-6 text-sky-600" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                </svg>
+                <span class="hidden sm:inline">Dengarkan Lagi</span>
+            </button>
+
+            <!-- Tombol Mute/Unmute Musik & Efek Suara -->
+            <button id="btn-sound" onclick="toggleSound()" aria-label="Suara"
+                class="bubble-btn bg-amber-400 hover:bg-amber-300 text-amber-950 rounded-full w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center border-2 border-white">
+                <svg id="icon-sound-on" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07l-1.41-1.41a3 3 0 000-4.24l1.41-1.42z"/>
+                </svg>
+                <svg id="icon-sound-off" class="w-6 h-6 sm:w-7 sm:h-7 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                    <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/>
+                    <path d="M22 9l-6 6m0-6l6 6"/>
+                </svg>
+            </button>
+
+            <!-- Tombol Ulangi Level -->
+            <button id="btn-reset" onclick="resetCurrentLevel()" aria-label="Ulangi"
+                class="bubble-btn bg-rose-400 hover:bg-rose-300 text-white rounded-full w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center border-2 border-white">
+                <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Banner Instruksi Besar yang Ramah Anak -->
+    <div class="relative z-20 flex justify-center px-3 pt-1">
+        <button onclick="speakInstruction()"
+            class="bg-white/90 hover:bg-white border-4 border-amber-300 rounded-full px-5 sm:px-7 py-1.5 sm:py-2 shadow-lg flex items-center gap-2 transition transform active:scale-95">
+            <span id="instruction-emoji" class="text-xl sm:text-2xl">🐠</span>
+            <p id="instruction-text" class="text-sky-800 font-bold text-base sm:text-xl md:text-2xl text-center">
+                Antar ikan badut ke anemon!
+            </p>
+        </button>
+    </div>
+
+    <!-- Area Utama Permainan: SVG Interaktif + Canvas Partikel Gelembung & Konfeti -->
+    <main class="relative z-10 flex-1 w-full overflow-hidden flex items-center justify-center">
+        <div id="game-stage" class="relative w-full h-full flex items-center justify-center">
+            <!-- Canvas Partikel untuk efek gelembung dan konfeti di atas jalur -->
+            <canvas id="fx-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+
+            <!-- Panggung Utama SVG (viewBox responsif 1000 x 460) -->
+            <svg id="game-svg" viewBox="0 0 1000 460" preserveAspectRatio="xMidYMid meet" class="w-full h-full max-w-6xl z-10 overflow-visible">
+                <defs>
+                    <!-- Efek cahaya lembut untuk jejak yang sudah dilalui -->
+                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+                        <feMerge>
+                            <feMergeNode in="coloredBlur"/>
+                            <feMergeNode in="SourceGraphic"/>
+                        </feMerge>
+                    </filter>
+                </defs>
+
+                <!-- 1. Jalur panduan lebar transparan (area sentuh ramah balita) -->
+                <path id="guide-path-bg" d="" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- 2. Jalur putus-putus putih di tengah -->
+                <path id="guide-path-dash" d="" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="20 24"/>
+                <!-- 3. Jejak warna berkilau yang sudah dilewati -->
+                <path id="progress-path" d="" fill="none" stroke="#fde047" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+                <!-- 4. Hitbox sentuh tak kasat mata yang ekstra lebar -->
+                <path id="hit-path" d="" fill="none" stroke="transparent" stroke-width="96" stroke-linecap="round" stroke-linejoin="round"/>
+
+                <!-- 5. Objek Tujuan (End Asset) -->
+                <g id="goal-group" transform="translate(880, 230)">
+                    <circle id="goal-halo" cx="0" cy="0" r="64" fill="rgba(254, 240, 138, 0.28)"/>
+                    <g id="goal-asset"></g>
+                </g>
+
+                <!-- 6. Lingkaran petunjuk berdenyut di sekitar karakter -->
+                <circle id="hint-ring" cx="120" cy="230" r="56" fill="none" stroke="#fef08a" stroke-width="6" opacity="0.9"/>
+
+                <!-- 7. Karakter Utama (Start Asset) -->
+                <g id="char-group" transform="translate(120, 230)">
+                    <g id="char-asset"></g>
+                </g>
+            </svg>
+        </div>
+    </main>
+
+    <!-- Pemilih Level Bawah (1 - 10) dengan Bintang -->
+    <footer class="relative z-20 w-full px-3 pb-3 pt-1 flex justify-center">
+        <div id="level-selector" class="level-strip flex items-center gap-2 sm:gap-2.5 overflow-x-auto max-w-full py-1.5 px-2 bg-white/20 backdrop-blur-sm border-2 border-white/40 rounded-full">
+            <!-- Tombol level 1-10 akan dibuat otomatis oleh JavaScript -->
+        </div>
+    </footer>
+
+    <!-- Modal Kemenangan Ceria -->
+    <div id="win-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-sky-950/50 backdrop-blur-sm p-4">
+        <div class="pop-in bg-white border-8 border-amber-300 rounded-[2.5rem] p-6 sm:p-8 max-w-sm w-full flex flex-col items-center text-center shadow-2xl">
+            <div class="flex items-center justify-center gap-2 mb-2 text-5xl sm:text-6xl">
+                <span class="animate-bounce" style="animation-delay: 0s;">⭐</span>
+                <span class="animate-bounce" style="animation-delay: 0.14s;">🌟</span>
+                <span class="animate-bounce" style="animation-delay: 0.28s;">⭐</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-bold text-sky-600 mb-1">Hebat!</h2>
+            <p id="win-subtitle" class="text-lg sm:text-xl font-semibold text-amber-500 mb-6">Kamu berhasil!</p>
+
+            <div class="flex items-center gap-4 w-full justify-center">
+                <button onclick="resetCurrentLevel()"
+                    class="bubble-btn bg-sky-400 hover:bg-sky-300 text-white rounded-full w-16 h-16 flex items-center justify-center border-4 border-white"
+                    aria-label="Main Lagi">
+                    <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                </button>
+                <button id="btn-next-level" onclick="nextLevel()"
+                    class="bubble-btn bg-emerald-500 hover:bg-emerald-400 text-white rounded-full px-8 py-4 text-2xl font-bold flex items-center gap-2 border-4 border-white">
+                    <span>Lanjut</span>
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. ASET SVG KUSTOM (LUCU, WARNA CERAH, TANPA URL EKSTERNAL)
+           ========================================================= */
+        const ASSETS = {
+            // --- Karakter Awal (Start) ---
+            clownfish: `
+                <g transform="scale(1.15)">
+                    <path d="M-24,0 L-44,-16 Q-48,0 -44,16 Z" fill="#fb923c" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/>
+                    <ellipse cx="-2" cy="-20" rx="14" ry="8" fill="#f97316" stroke="#9a3412" stroke-width="2.5"/>
+                    <ellipse cx="0" cy="0" rx="28" ry="20" fill="#fb923c" stroke="#9a3412" stroke-width="3"/>
+                    <rect x="-8" y="-19" width="10" height="38" rx="5" fill="#ffffff"/>
+                    <rect x="-22" y="-14" width="7" height="28" rx="3.5" fill="#ffffff"/>
+                    <circle cx="14" cy="-5" r="7" fill="#ffffff"/>
+                    <circle cx="16" cy="-5" r="4" fill="#1e293b"/>
+                    <circle cx="17.5" cy="-6.5" r="1.5" fill="#ffffff"/>
+                    <path d="M18,5 Q22,9 25,4" fill="none" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
+            `,
+            turtle: `
+                <g transform="scale(1.1)">
+                    <ellipse cx="-22" cy="-16" rx="9" ry="5" fill="#4ade80" stroke="#15803d" stroke-width="2.5"/>
+                    <ellipse cx="-22" cy="16" rx="9" ry="5" fill="#4ade80" stroke="#15803d" stroke-width="2.5"/>
+                    <ellipse cx="5" cy="-22" rx="9" ry="13" transform="rotate(-25 5 -22)" fill="#4ade80" stroke="#15803d" stroke-width="2.5"/>
+                    <ellipse cx="5" cy="22" rx="9" ry="13" transform="rotate(25 5 22)" fill="#4ade80" stroke="#15803d" stroke-width="2.5"/>
+                    <circle cx="28" cy="0" r="13" fill="#4ade80" stroke="#15803d" stroke-width="3"/>
+                    <circle cx="32" cy="-4" r="3.5" fill="#1e293b"/>
+                    <circle cx="33" cy="-5.2" r="1.3" fill="#ffffff"/>
+                    <ellipse cx="-2" cy="0" rx="25" ry="20" fill="#16a34a" stroke="#14532d" stroke-width="3.5"/>
+                    <ellipse cx="-2" cy="0" rx="13" ry="10" fill="#86efac"/>
+                </g>
+            `,
+            octopus: `
+                <g transform="scale(1.1)">
+                    <path d="M-20,10 Q-28,26 -18,32 M-10,12 Q-14,28 -6,34 M0,12 Q0,28 4,34 M10,12 Q14,28 10,34 M20,10 Q28,26 22,32"
+                          fill="none" stroke="#c084fc" stroke-width="8" stroke-linecap="round"/>
+                    <circle cx="0" cy="-4" r="24" fill="#e879f9" stroke="#86198f" stroke-width="3"/>
+                    <circle cx="-11" cy="2" r="4.5" fill="#f9a8d4"/>
+                    <circle cx="11" cy="2" r="4.5" fill="#f9a8d4"/>
+                    <circle cx="-8" cy="-5" r="6.5" fill="#ffffff"/>
+                    <circle cx="8" cy="-5" r="6.5" fill="#ffffff"/>
+                    <circle cx="-7" cy="-5" r="3.8" fill="#1e293b"/>
+                    <circle cx="9" cy="-5" r="3.8" fill="#1e293b"/>
+                    <path d="M-5,2 Q0,7 5,2" fill="none" stroke="#701a75" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
+            `,
+            dolphin: `
+                <g transform="scale(1.12)">
+                    <path d="M-28,4 L-44,-10 Q-40,4 -46,16 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M-6,-18 Q2,-34 10,-16 Z" fill="#0284c7" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M-30,4 Q-15,-22 18,-14 Q36,-8 40,2 Q28,10 14,12 Q-12,18 -30,4 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+                    <path d="M-12,12 Q8,12 24,6 Q14,14 -12,12 Z" fill="#e0f2fe"/>
+                    <circle cx="18" cy="-4" r="4.5" fill="#1e293b"/>
+                    <circle cx="19.2" cy="-5.2" r="1.6" fill="#ffffff"/>
+                    <path d="M22,4 Q28,7 34,2" fill="none" stroke="#0369a1" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+            `,
+            starfish: `
+                <g transform="scale(1.08)">
+                    <polygon points="0,-32 9,-10 32,-10 14,4 20,28 0,14 -20,28 -14,4 -32,-10 -9,-10"
+                             fill="#fb7185" stroke="#be123c" stroke-width="3.5" stroke-linejoin="round"/>
+                    <circle cx="-8" cy="-3" r="4.5" fill="#ffffff"/>
+                    <circle cx="8" cy="-3" r="4.5" fill="#ffffff"/>
+                    <circle cx="-7.5" cy="-3" r="2.6" fill="#1e293b"/>
+                    <circle cx="8.5" cy="-3" r="2.6" fill="#1e293b"/>
+                    <path d="M-5,6 Q0,11 5,6" fill="none" stroke="#881337" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
+            `,
+            seahorse: `
+                <g transform="scale(1.1)">
+                    <path d="M-6,-22 Q-18,-22 -14,-8 Q-8,2 -14,14 Q-16,28 2,28 Q12,28 12,18 Q12,12 4,12"
+                          fill="none" stroke="#fbbf24" stroke-width="11" stroke-linecap="round"/>
+                    <path d="M-4,-24 Q14,-28 20,-16 L32,-13 L20,-8 Q18,8 2,16 Q-10,18 -10,4 Q-10,-8 -4,-24 Z"
+                          fill="#facc15" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/>
+                    <circle cx="10" cy="-16" r="4.5" fill="#1e293b"/>
+                    <circle cx="11" cy="-17.2" r="1.5" fill="#ffffff"/>
+                </g>
+            `,
+            crab: `
+                <g transform="scale(1.08)">
+                    <path d="M-24,-10 Q-34,-26 -20,-30 Q-16,-22 -22,-18 Q-12,-22 -14,-10 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                    <path d="M24,-10 Q34,-26 20,-30 Q16,-22 22,-18 Q12,-22 14,-10 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                    <path d="M-24,8 L-34,18 M-20,14 L-28,24 M24,8 L34,18 M20,14 L28,24" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+                    <ellipse cx="0" cy="4" rx="26" ry="18" fill="#f87171" stroke="#991b1b" stroke-width="3"/>
+                    <circle cx="-10" cy="-8" r="6" fill="#ffffff" stroke="#991b1b" stroke-width="2"/>
+                    <circle cx="10" cy="-8" r="6" fill="#ffffff" stroke="#991b1b" stroke-width="2"/>
+                    <circle cx="-10" cy="-8" r="3" fill="#1e293b"/>
+                    <circle cx="10" cy="-8" r="3" fill="#1e293b"/>
+                    <path d="M-6,8 Q0,13 6,8" fill="none" stroke="#7f1d1d" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
+            `,
+            jellyfish: `
+                <g transform="scale(1.1)">
+                    <path d="M-16,6 Q-22,22 -14,32 M-6,6 Q-10,24 -4,34 M6,6 Q10,24 4,34 M16,6 Q22,22 14,32"
+                          fill="none" stroke="#f9a8d4" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M-26,6 A26,24 0 0,1 26,6 Z" fill="#f472b6" stroke="#be185d" stroke-width="3"/>
+                    <circle cx="-9" cy="-4" r="4.5" fill="#1e293b"/>
+                    <circle cx="9" cy="-4" r="4.5" fill="#1e293b"/>
+                    <circle cx="-8" cy="-5.2" r="1.5" fill="#ffffff"/>
+                    <circle cx="10" cy="-5.2" r="1.5" fill="#ffffff"/>
+                    <path d="M-4,1 Q0,5 4,1" fill="none" stroke="#831843" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+            `,
+            whale: `
+                <g transform="scale(1.08)">
+                    <path d="M-28,0 L-44,-14 Q-40,0 -44,14 Z" fill="#60a5fa" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M-30,2 Q-26,-24 8,-22 Q34,-20 34,4 Q34,20 4,20 Q-24,20 -30,2 Z" fill="#60a5fa" stroke="#1d4ed8" stroke-width="3"/>
+                    <path d="M-14,18 Q6,20 28,12 Q20,4 -14,18 Z" fill="#dbeafe"/>
+                    <circle cx="18" cy="-2" r="4.5" fill="#1e293b"/>
+                    <circle cx="19" cy="-3.2" r="1.5" fill="#ffffff"/>
+                    <path d="M6,-22 Q2,-34 -6,-30 M6,-22 Q10,-34 18,-30" fill="none" stroke="#e0f2fe" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
+            `,
+            mermaid: `
+                <g transform="scale(1.08)">
+                    <path d="M-8,8 Q-20,24 -34,22 L-40,12 Q-28,12 -18,4 Z" fill="#2dd4bf" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>
+                    <ellipse cx="-2" cy="8" rx="10" ry="12" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+                    <circle cx="0" cy="-12" r="15" fill="#fde68a" stroke="#b45309" stroke-width="2.5"/>
+                    <path d="M-15,-12 A15,15 0 0,1 15,-12 Q18,-26 0,-28 Q-18,-26 -15,-12 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2.5"/>
+                    <circle cx="-5" cy="-12" r="2.8" fill="#1e293b"/>
+                    <circle cx="5" cy="-12" r="2.8" fill="#1e293b"/>
+                    <path d="M-3,-6 Q0,-3 3,-6" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+                </g>
+            `,
+
+            // --- Objek Tujuan (Goal) ---
+            anemone: `
+                <g transform="scale(1.15)">
+                    <path d="M-24,22 Q-30,-4 -20,-18 M-12,20 Q-16,-12 -8,-28 M0,20 Q0,-18 2,-32 M12,20 Q16,-12 8,-28 M24,22 Q30,-4 20,-18"
+                          fill="none" stroke="#f472b6" stroke-width="10" stroke-linecap="round"/>
+                    <circle cx="-20" cy="-18" r="5" fill="#fef08a"/>
+                    <circle cx="-8" cy="-28" r="5" fill="#fef08a"/>
+                    <circle cx="2" cy="-32" r="5" fill="#fef08a"/>
+                    <circle cx="8" cy="-28" r="5" fill="#fef08a"/>
+                    <circle cx="20" cy="-18" r="5" fill="#fef08a"/>
+                    <ellipse cx="0" cy="22" rx="28" ry="10" fill="#be185d"/>
+                </g>
+            `,
+            coral: `
+                <g transform="scale(1.12)">
+                    <path d="M0,26 L0,-14 M0,6 L-20,-16 M0,0 L20,-18" fill="none" stroke="#fb7185" stroke-width="14" stroke-linecap="round"/>
+                    <path d="M-18,26 L-28,6 M18,26 L28,8" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/>
+                </g>
+            `,
+            treasure: `
+                <g transform="scale(1.1)">
+                    <rect x="-28" y="-20" width="56" height="18" rx="8" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+                    <rect x="-26" y="-4" width="52" height="28" rx="6" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+                    <rect x="-12" y="-20" width="6" height="44" fill="#facc15"/>
+                    <rect x="6" y="-20" width="6" height="44" fill="#facc15"/>
+                    <rect x="-8" y="-8" width="16" height="16" rx="4" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+                </g>
+            `,
+            rainbow: `
+                <g transform="scale(1.15)">
+                    <path d="M-32,16 A32,32 0 0,1 32,16" fill="none" stroke="#f87171" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M-24,16 A24,24 0 0,1 24,16" fill="none" stroke="#facc15" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M-16,16 A16,16 0 0,1 16,16" fill="none" stroke="#4ade80" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M-8,16 A8,8 0 0,1 8,16" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round"/>
+                </g>
+            `,
+            clam: `
+                <g transform="scale(1.1)">
+                    <path d="M-28,6 A28,28 0 0,1 28,6 Q28,22 0,24 Q-28,22 -28,6 Z" fill="#f472b6" stroke="#be185d" stroke-width="3"/>
+                    <circle cx="0" cy="6" r="13" fill="#fef9c3" stroke="#facc15" stroke-width="2.5"/>
+                    <circle cx="-4" cy="2" r="4" fill="#ffffff"/>
+                </g>
+            `,
+            seaweed: `
+                <g transform="scale(1.1)">
+                    <path d="M-14,28 Q-24,0 -10,-28" fill="none" stroke="#10b981" stroke-width="11" stroke-linecap="round"/>
+                    <path d="M0,28 Q12,-2 -2,-32" fill="none" stroke="#34d399" stroke-width="12" stroke-linecap="round"/>
+                    <path d="M14,28 Q26,2 14,-24" fill="none" stroke="#059669" stroke-width="10" stroke-linecap="round"/>
+                </g>
+            `,
+            sandcastle: `
+                <g transform="scale(1.08)">
+                    <rect x="-26" y="0" width="52" height="28" rx="4" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+                    <rect x="-28" y="-12" width="16" height="40" rx="3" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+                    <rect x="12" y="-12" width="16" height="40" rx="3" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+                    <rect x="-10" y="-22" width="20" height="50" rx="3" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+                    <path d="M-6,28 L-6,14 A6,6 0 0,1 6,14 L6,28 Z" fill="#92400e"/>
+                    <polygon points="0,-34 10,-22 -10,-22" fill="#f43f5e" stroke="#9f1239" stroke-width="2"/>
+                </g>
+            `,
+            goldenBubbles: `
+                <g transform="scale(1.12)">
+                    <circle cx="-12" cy="8" r="14" fill="#fde047" stroke="#eab308" stroke-width="3"/>
+                    <circle cx="14" cy="-6" r="16" fill="#fef08a" stroke="#eab308" stroke-width="3"/>
+                    <circle cx="-6" cy="-18" r="9" fill="#fde047" stroke="#eab308" stroke-width="2.5"/>
+                    <circle cx="-16" cy="4" r="4" fill="#ffffff"/>
+                    <circle cx="9" cy="-12" r="4.5" fill="#ffffff"/>
+                </g>
+            `,
+            spout: `
+                <g transform="scale(1.12)">
+                    <path d="M0,28 L0,-14" fill="none" stroke="#e0f2fe" stroke-width="10" stroke-linecap="round"/>
+                    <path d="M0,-12 Q-20,-32 -28,-12 M0,-12 Q20,-32 28,-12" fill="none" stroke="#bae6fd" stroke-width="8" stroke-linecap="round"/>
+                    <circle cx="-20" cy="-28" r="4" fill="#ffffff"/>
+                    <circle cx="20" cy="-28" r="4" fill="#ffffff"/>
+                </g>
+            `,
+            crown: `
+                <g transform="scale(1.15)">
+                    <polygon points="-28,18 -32,-12 -14,2 0,-22 14,2 32,-12 28,18"
+                             fill="#facc15" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/>
+                    <circle cx="-14" cy="10" r="4" fill="#f43f5e"/>
+                    <circle cx="0" cy="10" r="5" fill="#38bdf8"/>
+                    <circle cx="14" cy="10" r="4" fill="#4ade80"/>
+                </g>
+            `
+        };
+
+        /* =========================================================
+           2. DATA 10 LEVEL VARIASI GARIS (PROGRESSIVE)
+           ========================================================= */
+        const LEVELS = [
+            {
+                id: 1,
+                emoji: '🐠',
+                instruction: 'Antar ikan badut ke anemon!',
+                praise: 'Hebat! Ikan badut sampai ke anemon!',
+                path: 'M 110 230 L 890 230',
+                trailColor: '#fde047',
+                startAsset: 'clownfish',
+                goalAsset: 'anemone'
+            },
+            {
+                id: 2,
+                emoji: '🐢',
+                instruction: 'Antar penyu kecil ke terumbu karang!',
+                praise: 'Keren! Penyu kecil sampai ke karang!',
+                path: 'M 110 230 C 260 110, 380 350, 500 230 C 620 110, 740 350, 890 230',
+                trailColor: '#a7f3d0',
+                startAsset: 'turtle',
+                goalAsset: 'coral'
+            },
+            {
+                id: 3,
+                emoji: '🐙',
+                instruction: 'Antar gurita lucu ke peti harta karun!',
+                praise: 'Hore! Gurita menemukan harta karun!',
+                path: 'M 110 310 L 305 140 L 500 310 L 695 140 L 890 310',
+                trailColor: '#f5d0fe',
+                startAsset: 'octopus',
+                goalAsset: 'treasure'
+            },
+            {
+                id: 4,
+                emoji: '🐬',
+                instruction: 'Antar lumba-lumba ke pelangi laut!',
+                praise: 'Pintar! Lumba-lumba sampai ke pelangi!',
+                path: 'M 110 320 Q 500 30 890 320',
+                trailColor: '#bae6fd',
+                startAsset: 'dolphin',
+                goalAsset: 'rainbow'
+            },
+            {
+                id: 5,
+                emoji: '⭐',
+                instruction: 'Antar bintang laut ke kerang mutiara!',
+                praise: 'Luar biasa! Bintang laut sampai ke kerang!',
+                path: 'M 110 260 C 280 260, 420 110, 500 110 C 620 110, 620 330, 500 330 C 380 330, 380 110, 500 110 C 600 110, 720 260, 890 260',
+                trailColor: '#fecdd3',
+                startAsset: 'starfish',
+                goalAsset: 'clam'
+            },
+            {
+                id: 6,
+                emoji: '🐴',
+                instruction: 'Antar kuda laut ke rumput laut!',
+                praise: 'Asyik! Kuda laut sampai ke rumput laut!',
+                path: 'M 110 230 Q 207 70, 305 230 T 500 230 T 695 230 T 890 230',
+                trailColor: '#fef08a',
+                startAsset: 'seahorse',
+                goalAsset: 'seaweed'
+            },
+            {
+                id: 7,
+                emoji: '🦀',
+                instruction: 'Antar kepiting merah ke istana pasir!',
+                praise: 'Hebat sekali! Kepiting sampai di istana!',
+                path: 'M 110 320 L 240 120 L 370 320 L 500 120 L 630 320 L 760 120 L 890 320',
+                trailColor: '#fed7aa',
+                startAsset: 'crab',
+                goalAsset: 'sandcastle'
+            },
+            {
+                id: 8,
+                emoji: '🪼',
+                instruction: 'Antar ubur-ubur ke gelembung emas!',
+                praise: 'Bagus banget! Ubur-ubur dapat gelembung!',
+                path: 'M 110 140 C 320 100, 340 360, 500 230 C 660 100, 680 360, 890 320',
+                trailColor: '#fbcfe8',
+                startAsset: 'jellyfish',
+                goalAsset: 'goldenBubbles'
+            },
+            {
+                id: 9,
+                emoji: '🐳',
+                instruction: 'Antar paus kecil ke air mancur!',
+                praise: 'Yeay! Paus kecil menyemburkan air!',
+                path: 'M 110 280 C 260 280, 320 120, 480 120 C 640 120, 640 340, 480 340 C 340 340, 360 190, 500 190 C 660 190, 740 260, 890 260',
+                trailColor: '#bae6fd',
+                startAsset: 'whale',
+                goalAsset: 'spout'
+            },
+            {
+                id: 10,
+                emoji: '🧜‍♀️',
+                instruction: 'Antar putri duyung kecil ke mahkota laut!',
+                praise: 'Juara! Kamu menyelesaikan semua level!',
+                path: 'M 110 280 L 260 280 Q 380 80, 500 230 T 740 230 Q 815 110, 890 230',
+                trailColor: '#fef08a',
+                startAsset: 'mermaid',
+                goalAsset: 'crown'
+            }
+        ];
+
+        /* =========================================================
+           3. STATE PERMAINAN & ELEMEN DOM
+           ========================================================= */
+        let currentLevelIndex = 0;
+        let completedLevels = new Set();
+        let pathLength = 0;
+        let currentLength = 0;
+        let isDragging = false;
+        let hasWon = false;
+        let soundEnabled = true;
+
+        const svg = document.getElementById('game-svg');
+        const guidePathBg = document.getElementById('guide-path-bg');
+        const guidePathDash = document.getElementById('guide-path-dash');
+        const progressPath = document.getElementById('progress-path');
+        const hitPath = document.getElementById('hit-path');
+        const charGroup = document.getElementById('char-group');
+        const charAsset = document.getElementById('char-asset');
+        const goalGroup = document.getElementById('goal-group');
+        const goalAsset = document.getElementById('goal-asset');
+        const hintRing = document.getElementById('hint-ring');
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+
+        /* =========================================================
+           4. GELEMBUNG LATAR BELAKANG
+           ========================================================= */
+        function createBackgroundBubbles() {
+            const container = document.getElementById('bg-bubbles-container');
+            for (let i = 0; i < 16; i++) {
+                const b = document.createElement('div');
+                b.className = 'bg-bubble';
+                const size = 14 + Math.random() * 34;
+                b.style.width = `${size}px`;
+                b.style.height = `${size}px`;
+                b.style.left = `${Math.random() * 98}%`;
+                b.style.animationDuration = `${7 + Math.random() * 9}s`;
+                b.style.animationDelay = `-${Math.random() * 10}s`;
+                container.appendChild(b);
+            }
+        }
+        createBackgroundBubbles();
+
+        /* =========================================================
+           5. WEB SPEECH API (NARASI BAHASA INDONESIA)
+           ========================================================= */
+        function speakText(text) {
+            if (!soundEnabled) return;
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'id-ID';
+            utter.rate = 0.92;  // Sedikit pelan agar jelas untuk balita
+            utter.pitch = 1.15; // Nada ramah & ceria
+            window.speechSynthesis.speak(utter);
+        }
+
+        function speakInstruction() {
+            initAudio();
+            speakText(LEVELS[currentLevelIndex].instruction);
+            playChime(1.2);
+        }
+
+        /* =========================================================
+           6. WEB AUDIO API (GELEMBUNG & MELODI CERIA)
+           ========================================================= */
+        let audioCtx = null;
+        let lastPopTime = 0;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            if (!soundEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            } else if (soundEnabled) {
+                initAudio();
+                playChime(1.1);
+            }
+        }
+
+        function playChime(pitchMod = 1) {
+            if (!soundEnabled || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            if (now - lastPopTime < 0.085) return;
+            lastPopTime = now;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            const freq = (360 + Math.random() * 140) * pitchMod;
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.75, now + 0.09);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+        }
+
+        function playWinFanfare() {
+            if (!soundEnabled || !audioCtx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((f, idx) => {
+                const now = audioCtx.currentTime + idx * 0.12;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.22, now + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.38);
+            });
+        }
+
+        /* =========================================================
+           7. PARTIKEL GELEMBUNG & KONFETI DI CANVAS
+           ========================================================= */
+        let particles = [];
+
+        function resizeFxCanvas() {
+            const parent = fxCanvas.parentElement;
+            const dpr = window.devicePixelRatio || 1;
+            fxCanvas.width = parent.clientWidth * dpr;
+            fxCanvas.height = parent.clientHeight * dpr;
+            fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeFxCanvas);
+
+        function svgPointToScreen(x, y) {
+            const pt = svg.createSVGPoint();
+            pt.x = x;
+            pt.y = y;
+            const screenPt = pt.matrixTransform(svg.getScreenCTM());
+            const rect = fxCanvas.getBoundingClientRect();
+            return { x: screenPt.x - rect.left, y: screenPt.y - rect.top };
+        }
+
+        function spawnFx(svgX, svgY, isCelebration = false) {
+            const pos = svgPointToScreen(svgX, svgY);
+            const colors = ['#fef08a', '#38bdf8', '#f472b6', '#4ade80', '#ffffff', '#fb923c'];
+            const count = isCelebration ? 4 : 1;
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: pos.x + (Math.random() - 0.5) * (isCelebration ? 40 : 14),
+                    y: pos.y + (Math.random() - 0.5) * (isCelebration ? 40 : 14),
+                    vx: (Math.random() - 0.5) * (isCelebration ? 7 : 1.5),
+                    vy: isCelebration ? (-Math.random() * 6 - 1.5) : (-Math.random() * 2 - 0.6),
+                    size: isCelebration ? (6 + Math.random() * 9) : (5 + Math.random() * 7),
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    alpha: 1,
+                    isStar: Math.random() > 0.4
+                });
+            }
+        }
+
+        function renderFxLoop() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+            // Animasi denyut halus lingkaran petunjuk
+            if (!isDragging && !hasWon) {
+                const t = performance.now() / 420;
+                hintRing.setAttribute('r', 52 + Math.sin(t) * 10);
+                hintRing.setAttribute('opacity', 0.6 + Math.sin(t) * 0.35);
+            } else {
+                hintRing.setAttribute('opacity', 0);
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.022;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                fxCtx.save();
+                fxCtx.globalAlpha = p.alpha;
+                fxCtx.translate(p.x, p.y);
+                fxCtx.fillStyle = p.color;
+                if (p.isStar) {
+                    fxCtx.beginPath();
+                    for (let j = 0; j < 5; j++) {
+                        const a = (j * 4 * Math.PI) / 5 - Math.PI / 2;
+                        const rx = Math.cos(a) * p.size;
+                        const ry = Math.sin(a) * p.size;
+                        if (j === 0) fxCtx.moveTo(rx, ry);
+                        else fxCtx.lineTo(rx, ry);
+                    }
+                    fxCtx.closePath();
+                    fxCtx.fill();
+                } else {
+                    fxCtx.strokeStyle = '#ffffff';
+                    fxCtx.lineWidth = 2;
+                    fxCtx.beginPath();
+                    fxCtx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2);
+                    fxCtx.fill();
+                    fxCtx.stroke();
+                }
+                fxCtx.restore();
+            }
+            requestAnimationFrame(renderFxLoop);
+        }
+
+        /* =========================================================
+           8. PEMILIH LEVEL (1-10) & MEMUAT LEVEL
+           ========================================================= */
+        function buildLevelSelector() {
+            const container = document.getElementById('level-selector');
+            container.innerHTML = '';
+            LEVELS.forEach((lvl, idx) => {
+                const btn = document.createElement('button');
+                btn.id = `lvl-btn-${idx}`;
+                btn.onclick = () => loadLevel(idx, true);
+                btn.className = 'lvl-pill shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/85 text-sky-800 font-bold text-sm sm:text-base flex flex-col items-center justify-center border-2 border-white relative';
+                const starHtml = completedLevels.has(idx)
+                    ? `<span class="absolute -top-1.5 -right-1 text-xs">⭐</span>`
+                    : '';
+                btn.innerHTML = `${starHtml}${lvl.id}`;
+                if (idx === currentLevelIndex) btn.classList.add('active-level');
+                container.appendChild(btn);
+            });
+        }
+
+        function loadLevel(idx, autoSpeak = false) {
+            currentLevelIndex = idx;
+            const lvl = LEVELS[idx];
+            hasWon = false;
+            isDragging = false;
+            currentLength = 0;
+
+            document.getElementById('win-modal').classList.add('hidden');
+            document.getElementById('win-modal').classList.remove('flex');
+            document.getElementById('header-level-badge').textContent = `${lvl.id}/10`;
+            document.getElementById('instruction-emoji').textContent = lvl.emoji;
+            document.getElementById('instruction-text').textContent = lvl.instruction;
+
+            // Terapkan jalur SVG
+            guidePathBg.setAttribute('d', lvl.path);
+            guidePathDash.setAttribute('d', lvl.path);
+            progressPath.setAttribute('d', lvl.path);
+            progressPath.setAttribute('stroke', lvl.trailColor);
+            hitPath.setAttribute('d', lvl.path);
+
+            // Hitung panjang jalur & reset progres
+            pathLength = progressPath.getTotalLength();
+            progressPath.style.strokeDasharray = `${pathLength}`;
+            progressPath.style.strokeDashoffset = `${pathLength}`;
+
+            // Pasang aset SVG karakter & tujuan
+            charAsset.innerHTML = ASSETS[lvl.startAsset];
+            goalAsset.innerHTML = ASSETS[lvl.goalAsset];
+
+            const startPt = progressPath.getPointAtLength(0);
+            const endPt = progressPath.getPointAtLength(pathLength);
+            charGroup.setAttribute('transform', `translate(${startPt.x}, ${startPt.y})`);
+            hintRing.setAttribute('cx', startPt.x);
+            hintRing.setAttribute('cy', startPt.y);
+            goalGroup.setAttribute('transform', `translate(${endPt.x}, ${endPt.y})`);
+
+            buildLevelSelector();
+            if (autoSpeak) {
+                setTimeout(() => speakText(lvl.instruction), 180);
+            }
+        }
+
+        function resetCurrentLevel() {
+            loadLevel(currentLevelIndex, true);
+        }
+
+        function nextLevel() {
+            const next = (currentLevelIndex + 1) % LEVELS.length;
+            loadLevel(next, true);
+        }
+
+        /* =========================================================
+           9. INTERAKSI SENTUH & SERET (POINTER EVENTS RAMAH BALITA)
+           ========================================================= */
+        function getSvgCoords(e) {
+            const pt = svg.createSVGPoint();
+            pt.x = e.clientX;
+            pt.y = e.clientY;
+            return pt.matrixTransform(svg.getScreenCTM().inverse());
+        }
+
+        function updateProgressByPointer(e) {
+            if (!isDragging || hasWon) return;
+            const p = getSvgCoords(e);
+
+            // Cari titik terdekat sedikit di depan progres saat ini (cegah lompatan jauh)
+            let bestLen = currentLength;
+            let bestDist = Infinity;
+            const lookAhead = Math.min(pathLength, currentLength + 170);
+
+            for (let len = currentLength; len <= lookAhead; len += 8) {
+                const pt = progressPath.getPointAtLength(len);
+                const d = Math.hypot(p.x - pt.x, p.y - pt.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestLen = len;
+                }
+            }
+
+            // Toleransi jarak sangat lebar (95 unit SVG) agar balita tidak mudah lepas
+            if (bestDist < 95 && bestLen > currentLength) {
+                currentLength = bestLen;
+                const pos = progressPath.getPointAtLength(currentLength);
+                charGroup.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
+                progressPath.style.strokeDashoffset = `${Math.max(0, pathLength - currentLength)}`;
+
+                spawnFx(pos.x, pos.y, false);
+                playChime(0.85 + (currentLength / pathLength) * 0.65);
+
+                // Cek selesai (95% dari jalur)
+                if (currentLength >= pathLength * 0.95) {
+                    triggerWin();
+                }
+            }
+        }
+
+        function startDrag(e) {
+            initAudio();
+            if (hasWon) return;
+            const p = getSvgCoords(e);
+            const charPos = progressPath.getPointAtLength(currentLength);
+            const dist = Math.hypot(p.x - charPos.x, p.y - charPos.y);
+
+            if (dist < 115) {
+                isDragging = true;
+                svg.setPointerCapture(e.pointerId);
+                playChime(1.0);
+                spawnFx(charPos.x, charPos.y, false);
+            }
+        }
+
+        function endDrag() {
+            isDragging = false;
+        }
+
+        svg.addEventListener('pointerdown', startDrag);
+        svg.addEventListener('pointermove', updateProgressByPointer);
+        svg.addEventListener('pointerup', endDrag);
+        svg.addEventListener('pointercancel', endDrag);
+
+        function triggerWin() {
+            hasWon = true;
+            isDragging = false;
+            currentLength = pathLength;
+            progressPath.style.strokeDashoffset = '0';
+            const endPt = progressPath.getPointAtLength(pathLength);
+            charGroup.setAttribute('transform', `translate(${endPt.x}, ${endPt.y})`);
+
+            completedLevels.add(currentLevelIndex);
+            buildLevelSelector();
+            playWinFanfare();
+
+            for (let i = 0; i < 20; i++) {
+                spawnFx(endPt.x, endPt.y, true);
+            }
+
+            const lvl = LEVELS[currentLevelIndex];
+            document.getElementById('win-subtitle').textContent = lvl.praise;
+            speakText(lvl.praise);
+
+            setTimeout(() => {
+                const modal = document.getElementById('win-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }, 420);
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.onload = function () {
+            resizeFxCanvas();
+            loadLevel(0, false);
+            renderFxLoop();
+        };
+    </script>
+</body>
+</html>

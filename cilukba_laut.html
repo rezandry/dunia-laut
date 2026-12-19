@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cilukba Laut! - Permainan Interaktif Balita</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font bulat ramah anak -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 38%, #0284c7 80%, #0369a1 100%);
+        }
+
+        /* Sinar matahari bawah laut lembut */
+        .sun-rays {
+            position: absolute;
+            top: -15%;
+            left: -10%;
+            width: 120%;
+            height: 62%;
+            background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.12) 48%, transparent 74%);
+            pointer-events: none;
+            z-index: 1;
+            animation: raySway 10s ease-in-out infinite alternate;
+        }
+        @keyframes raySway {
+            0% { transform: skewX(-5deg) scale(1); }
+            100% { transform: skewX(5deg) scale(1.06); }
+        }
+
+        /* Gelembung latar belakang mengambang pelan */
+        .bg-bubble {
+            position: absolute;
+            bottom: -60px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.88), rgba(255,255,255,0.22) 65%, rgba(255,255,255,0.05) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            pointer-events: none;
+            z-index: 1;
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            15% { opacity: 0.7; }
+            50% { transform: translateY(-52vh) translateX(18px); }
+            85% { opacity: 0.6; }
+            100% { transform: translateY(-115vh) translateX(-14px); opacity: 0; }
+        }
+
+        /* Rumput laut bergoyang */
+        .seaweed-sway {
+            transform-origin: bottom center;
+            animation: sway 4.6s ease-in-out infinite alternate;
+        }
+        .seaweed-delay {
+            animation-delay: -2.2s;
+            animation-duration: 5.2s;
+        }
+        @keyframes sway {
+            0% { transform: rotate(-6deg); }
+            100% { transform: rotate(6deg); }
+        }
+
+        /* Tombol empuk 3D */
+        .bubble-btn {
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.16), inset 0 3px 6px rgba(255, 255, 255, 0.6);
+        }
+        .bubble-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+        }
+
+        /* Level strip scroll */
+        .level-strip {
+            touch-action: pan-x;
+            scrollbar-width: none;
+        }
+        .level-strip::-webkit-scrollbar {
+            display: none;
+        }
+
+        .lvl-pill {
+            transition: all 0.18s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+        }
+        .lvl-pill.active-level {
+            transform: scale(1.14);
+            border: 3px solid #fef08a;
+            background-color: #f59e0b !important;
+            color: #ffffff !important;
+        }
+
+        /* Area objek interaktif Cilukba */
+        .peekaboo-slot {
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            outline: none;
+        }
+        .peekaboo-slot:active {
+            transform: scale(0.95);
+        }
+
+        /* Denyut lembut mengundang sentuhan saat tertutup */
+        .pulse-invite {
+            animation: pulseInvite 2.2s ease-in-out infinite;
+        }
+        @keyframes pulseInvite {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.045); }
+        }
+
+        /* Transisi SVG untuk buka-tutup / muncul-sembunyi yang lembut */
+        .smooth-trans {
+            transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.55s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .smooth-slow {
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        /* --- State Tertutup vs Terbuka untuk setiap objek --- */
+        /* Level 1: Kerang */
+        .is-open .shell-top {
+            transform: translateY(-78px) rotate(-26deg);
+            transform-origin: 20% 80%;
+        }
+        .is-open .crab-hide {
+            transform: translateY(-48px) scale(1.08);
+            opacity: 1;
+        }
+        .is-open .pearl-glow {
+            opacity: 1;
+            transform: scale(1.18);
+        }
+
+        /* Level 2: Anemon & Ikan Badut */
+        .is-open .anemone-left { transform: rotate(-28deg) translateX(-28px); }
+        .is-open .anemone-right { transform: rotate(28deg) translateX(28px); }
+        .is-open .clownfish-hide {
+            transform: translateY(-56px) translateX(18px) scale(1.12);
+            opacity: 1;
+        }
+
+        /* Level 3: Rumput Laut & Kuda Laut */
+        .is-open .kelp-left { transform: rotate(-32deg) translateX(-38px); }
+        .is-open .kelp-right { transform: rotate(32deg) translateX(38px); }
+        .is-open .seahorse-hide {
+            transform: translateY(-44px) scale(1.12);
+            opacity: 1;
+        }
+
+        /* Level 4: Peti Harta Karun & Gurita */
+        .is-open .chest-lid {
+            transform: translateY(-64px) rotate(-32deg);
+            transform-origin: 15% 90%;
+        }
+        .is-open .octopus-hide {
+            transform: translateY(-52px) scale(1.12);
+            opacity: 1;
+        }
+
+        /* Level 5: Gelembung Ajaib & Penyu */
+        .is-open .big-bubble-cover {
+            transform: scale(1.55);
+            opacity: 0;
+        }
+        .is-open .turtle-hide {
+            transform: translateY(-10px) scale(1.18);
+            opacity: 1;
+        }
+
+        /* Level 6: Batu Karang & Bintang Laut */
+        .is-open .rock-cover {
+            transform: translateX(64px) translateY(10px) rotate(16deg);
+        }
+        .is-open .starfish-hide {
+            transform: translateY(-52px) rotate(12deg) scale(1.15);
+            opacity: 1;
+        }
+
+        /* Level 7: Gua Kecil & Ikan Buntal */
+        .is-open .cave-eyes { opacity: 0; }
+        .is-open .puffer-hide {
+            transform: translateY(-18px) scale(1.28);
+            opacity: 1;
+        }
+
+        /* Level 8: Ubur-ubur Pemalu */
+        .is-open .jelly-cover {
+            transform: translateY(38px) scale(0.7);
+            opacity: 0.25;
+        }
+        .is-open .jelly-glow-body {
+            filter: drop-shadow(0 0 18px rgba(244, 114, 182, 0.95));
+            transform: translateY(-28px) scale(1.14);
+        }
+        .is-open .jelly-happy-face { opacity: 1; }
+        .is-open .jelly-shy-face { opacity: 0; }
+
+        /* Level 9: Botol Pesan & Lumba-lumba */
+        .is-open .bottle-cork {
+            transform: translateY(-76px) rotate(42deg);
+            opacity: 0;
+        }
+        .is-open .dolphin-hide {
+            transform: translateY(-72px) scale(1.15);
+            opacity: 1;
+        }
+
+        /* Pop-up teks "Cilukba!" lembut */
+        .peek-banner-pop {
+            animation: peekPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes peekPop {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Latar Belakang: Sinar Matahari & Gelembung -->
+    <div class="sun-rays"></div>
+    <div id="bg-bubbles-container" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Dasar Laut: Pasir & Rumput Laut Tenang -->
+    <div class="absolute bottom-0 left-0 w-full pointer-events-none z-0 overflow-hidden leading-none">
+        <svg viewBox="0 0 1200 180" preserveAspectRatio="none" class="w-full h-24 sm:h-32 md:h-36">
+            <g class="seaweed-sway" transform="translate(80, 155)">
+                <path d="M0,0 Q-20,-48 6,-92 T-10,-140" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round"/>
+                <path d="M26,4 Q42,-36 16,-80 T32,-120" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round"/>
+            </g>
+            <g class="seaweed-sway seaweed-delay" transform="translate(1100, 158)">
+                <path d="M0,0 Q22,-46 -6,-94 T14,-142" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round"/>
+                <path d="M-26,6 Q-44,-32 -18,-76 T-32,-112" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="round"/>
+            </g>
+            <path d="M160,175 Q205,112 260,128 Q305,108 345,175 Z" fill="#0f766e" opacity="0.45"/>
+            <path d="M850,175 Q900,104 960,124 Q1020,98 1068,175 Z" fill="#0f766e" opacity="0.45"/>
+            <path d="M0,124 Q300,92 600,128 T1200,116 L1200,180 L0,180 Z" fill="#fde68a"/>
+            <path d="M0,142 Q350,116 700,148 T1200,136 L1200,180 L0,180 Z" fill="#fcd34d"/>
+        </svg>
+    </div>
+
+    <!-- Header Atas -->
+    <header class="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 pt-3 pb-1">
+        <!-- Judul & Badge Level -->
+        <div class="flex items-center gap-2 bg-white/30 backdrop-blur-sm border-2 border-white/60 rounded-full px-3 sm:px-4 py-1.5 shadow-md">
+            <span class="text-xl sm:text-2xl">🐚</span>
+            <h1 class="text-white font-bold text-base sm:text-xl tracking-wide drop-shadow">
+                Cilukba Laut!
+            </h1>
+            <span id="header-level-badge" class="bg-amber-400 text-amber-950 font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-full shadow">
+                1/10
+            </span>
+        </div>
+
+        <!-- Tombol Kanan: Dengarkan Lagi & Mute -->
+        <div class="flex items-center gap-2">
+            <button id="btn-speak" onclick="speakCurrent()"
+                class="bubble-btn bg-sky-100 hover:bg-white text-sky-800 rounded-full px-3 sm:px-4 h-11 sm:h-12 flex items-center gap-1.5 border-2 border-white font-bold text-sm sm:text-base">
+                <svg class="w-6 h-6 text-sky-600" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                </svg>
+                <span class="hidden sm:inline">Dengarkan Lagi</span>
+            </button>
+
+            <button id="btn-sound" onclick="toggleSound()" aria-label="Suara"
+                class="bubble-btn bg-amber-400 hover:bg-amber-300 text-amber-950 rounded-full w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center border-2 border-white">
+                <svg id="icon-sound-on" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07l-1.41-1.41a3 3 0 000-4.24l1.41-1.42z"/>
+                </svg>
+                <svg id="icon-sound-off" class="w-6 h-6 sm:w-7 sm:h-7 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                    <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/>
+                    <path d="M22 9l-6 6m0-6l6 6"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Banner Narasi / Instruksi Ramah Balita -->
+    <div class="relative z-20 flex justify-center px-3 pt-1">
+        <button id="instruction-banner" onclick="speakCurrent()"
+            class="bg-white/95 hover:bg-white border-4 border-amber-300 rounded-full px-5 sm:px-8 py-2 shadow-lg flex items-center gap-2.5 transition transform active:scale-95">
+            <span id="instruction-emoji" class="text-2xl sm:text-3xl">🐚</span>
+            <p id="instruction-text" class="text-sky-800 font-bold text-base sm:text-xl md:text-2xl text-center">
+                Ketuk kerangnya ya! Siapa yang bersembunyi?
+            </p>
+        </button>
+    </div>
+
+    <!-- Area Panggung Utama Permainan -->
+    <main class="relative z-10 flex-1 w-full flex items-center justify-center px-2 overflow-hidden">
+        <!-- Canvas partikel gelembung & kilauan lembut saat objek disentuh -->
+        <canvas id="fx-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+
+        <!-- Wadah Objek Cilukba (1 objek di level 1-9, 3 objek di level 10) -->
+        <div id="stage-container" class="relative z-10 w-full max-w-5xl flex items-center justify-center gap-2 sm:gap-6 md:gap-8">
+            <!-- Konten SVG di-render otomatis oleh JavaScript -->
+        </div>
+    </main>
+
+    <!-- Navigasi Bawah: Sebelumnya, Pilihan Level 1-10, Berikutnya -->
+    <footer class="relative z-20 w-full px-2 sm:px-4 pb-3 pt-1 flex items-center justify-center gap-2 sm:gap-3">
+        <button id="btn-prev" onclick="prevLevel()" aria-label="Sebelumnya"
+            class="bubble-btn bg-white/90 hover:bg-white text-sky-700 rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center border-2 border-sky-200 shrink-0">
+            <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+            </svg>
+        </button>
+
+        <div id="level-selector" class="level-strip flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-[68vw] sm:max-w-[72vw] py-1.5 px-2.5 bg-white/25 backdrop-blur-sm border-2 border-white/45 rounded-full">
+            <!-- Tombol 1 - 10 -->
+        </div>
+
+        <button id="btn-next" onclick="nextLevel()" aria-label="Berikutnya"
+            class="bubble-btn bg-emerald-400 hover:bg-emerald-300 text-white rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center border-2 border-white shrink-0">
+            <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+            </svg>
+        </button>
+    </footer>
+
+    <script>
+        /* =========================================================
+           1. AUDIO ENGINE (WEB AUDIO API - LEMBUT, TANPA FILE LUAR)
+           ========================================================= */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        // Suara gelembung lembut (pop)
+        function playPop() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.19);
+        }
+
+        // Nada ceria "Cilukba!" (naik lembut)
+        function playPeekabooChime() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+            notes.forEach((freq, i) => {
+                const now = ctx.currentTime + i * 0.11;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.16, now + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.36);
+            });
+        }
+
+        // Nada lembut saat bersembunyi lagi
+        function playHideSound() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(280, now + 0.22);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.26);
+        }
+
+        // Narasi Suara Bahasa Indonesia (Web Speech API)
+        let lastSpokenText = '';
+        function speakText(text) {
+            lastSpokenText = text;
+            if (!soundEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'id-ID';
+                utter.rate = 0.92;
+                utter.pitch = 1.12;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                // Abaikan jika browser tidak mendukung
+            }
+        }
+
+        function speakCurrent() {
+            if (lastSpokenText) speakText(lastSpokenText);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            if (!soundEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            } else if (soundEnabled) {
+                playPop();
+                speakCurrent();
+            }
+        }
+
+        /* =========================================================
+           2. PARTIKEL GELEMBUNG & BINTANG LEMBUT (CANVAS)
+           ========================================================= */
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeFxCanvas() {
+            fxCanvas.width = fxCanvas.parentElement.clientWidth;
+            fxCanvas.height = fxCanvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resizeFxCanvas);
+
+        function spawnBurst(x, y, color = '#fef08a') {
+            const colors = [color, '#ffffff', '#7dd3fc', '#f9a8d4', '#fde047'];
+            for (let i = 0; i < 18; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1.8 + Math.random() * 4.5;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    r: 5 + Math.random() * 9,
+                    alpha: 1,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    isBubble: Math.random() > 0.35
+                });
+            }
+        }
+
+        function animateFx() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy -= 0.04; // mengapung pelan ke atas
+                p.alpha -= 0.018;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                fxCtx.save();
+                fxCtx.globalAlpha = p.alpha;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                if (p.isBubble) {
+                    fxCtx.strokeStyle = '#ffffff';
+                    fxCtx.lineWidth = 2;
+                    fxCtx.stroke();
+                    fxCtx.fillStyle = 'rgba(255,255,255,0.28)';
+                    fxCtx.fill();
+                } else {
+                    fxCtx.fillStyle = p.color;
+                    fxCtx.fill();
+                }
+                fxCtx.restore();
+            }
+            requestAnimationFrame(animateFx);
+        }
+
+        /* =========================================================
+           3. GENERATOR SVG KUSTOM (10 VARIASI OBJEK CILUKBA)
+           Gaya ilustrasi buku cerita anak: anatomi akurat, gradasi halus
+           ========================================================= */
+        const OBJECT_SVGS = {
+            // Level 1: Kerang Mutiara & Kepiting Kecil (2 capit simetris, 3 pasang kaki, mata bertangkai)
+            shell: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <linearGradient id="crabBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#fb7185"/>
+                            <stop offset="55%" stop-color="#ef4444"/>
+                            <stop offset="100%" stop-color="#dc2626"/>
+                        </linearGradient>
+                        <linearGradient id="shellTopGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#fbcfe8"/>
+                            <stop offset="50%" stop-color="#f472b6"/>
+                            <stop offset="100%" stop-color="#db2777"/>
+                        </linearGradient>
+                        <radialGradient id="pearlGrad" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="65%" stop-color="#fef9c3"/>
+                            <stop offset="100%" stop-color="#fde047"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- Cangkang Bawah -->
+                    <path d="M38,212 Q160,266 282,212 Q272,154 160,148 Q48,154 38,212 Z" fill="#f9a8d4" stroke="#be185d" stroke-width="4.5" stroke-linejoin="round"/>
+                    <!-- Mutiara Berkilau -->
+                    <g class="pearl-glow smooth-trans" opacity="0.2">
+                        <circle cx="160" cy="188" r="24" fill="url(#pearlGrad)" stroke="#facc15" stroke-width="3.5"/>
+                        <circle cx="151" cy="179" r="7" fill="#ffffff" opacity="0.9"/>
+                    </g>
+                    <!-- Kepiting Kecil (Anatomi akurat & lucu) -->
+                    <g class="crab-hide smooth-trans" opacity="0">
+                        <!-- 3 pasang kaki kiri -->
+                        <path d="M128,168 Q106,162 96,178 M129,176 Q104,174 96,192 M132,184 Q112,186 106,204" fill="none" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+                        <!-- 3 pasang kaki kanan -->
+                        <path d="M192,168 Q214,162 224,178 M191,176 Q216,174 224,192 M188,184 Q208,186 214,204" fill="none" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+                        <!-- Lengan & Capit Kiri (cheliped) -->
+                        <path d="M132,158 Q112,146 112,130" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>
+                        <path d="M112,134 C94,126 92,102 108,98 C108,110 116,112 118,100 C134,104 132,126 112,134 Z" fill="url(#crabBodyGrad)" stroke="#991b1b" stroke-width="3.5" stroke-linejoin="round"/>
+                        <!-- Lengan & Capit Kanan (cheliped) -->
+                        <path d="M188,158 Q208,146 208,130" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>
+                        <path d="M208,134 C226,126 228,102 212,98 C212,110 204,112 202,100 C186,104 188,126 208,134 Z" fill="url(#crabBodyGrad)" stroke="#991b1b" stroke-width="3.5" stroke-linejoin="round"/>
+                        <!-- Tangkai Mata -->
+                        <line x1="146" y1="152" x2="144" y2="132" stroke="#b91c1c" stroke-width="5" stroke-linecap="round"/>
+                        <line x1="174" y1="152" x2="176" y2="132" stroke="#b91c1c" stroke-width="5" stroke-linecap="round"/>
+                        <!-- Cangkang Oval -->
+                        <ellipse cx="160" cy="170" rx="37" ry="24" fill="url(#crabBodyGrad)" stroke="#991b1b" stroke-width="4"/>
+                        <!-- Kilap Cangkang & Pipi -->
+                        <ellipse cx="144" cy="158" rx="10" ry="5" transform="rotate(-18 144 158)" fill="#fecdd3" opacity="0.55"/>
+                        <circle cx="138" cy="176" r="5" fill="#fda4af" opacity="0.7"/>
+                        <circle cx="182" cy="176" r="5" fill="#fda4af" opacity="0.7"/>
+                        <!-- Mata Lucu Bertangkai -->
+                        <circle cx="144" cy="130" r="8.5" fill="#ffffff" stroke="#991b1b" stroke-width="2.5"/>
+                        <circle cx="176" cy="130" r="8.5" fill="#ffffff" stroke="#991b1b" stroke-width="2.5"/>
+                        <circle cx="145" cy="130" r="4.5" fill="#1e293b"/>
+                        <circle cx="175" cy="130" r="4.5" fill="#1e293b"/>
+                        <circle cx="146.5" cy="128" r="1.8" fill="#ffffff"/>
+                        <circle cx="176.5" cy="128" r="1.8" fill="#ffffff"/>
+                        <!-- Senyum -->
+                        <path d="M148,176 Q160,186 172,176" fill="none" stroke="#7f1d1d" stroke-width="3.2" stroke-linecap="round"/>
+                    </g>
+                    <!-- Cangkang Atas (Membuka ke atas) -->
+                    <g class="shell-top smooth-slow">
+                        <path d="M34,198 Q38,68 160,58 Q282,68 286,198 Q160,226 34,198 Z" fill="url(#shellTopGrad)" stroke="#be185d" stroke-width="4.5" stroke-linejoin="round"/>
+                        <path d="M160,60 L160,208 M112,78 L132,204 M208,78 L188,204 M72,114 L106,200 M248,114 L214,200" stroke="#fce7f3" stroke-width="4.5" stroke-linecap="round" opacity="0.8"/>
+                    </g>
+                </svg>
+            `,
+
+            // Level 2: Anemon & Ikan Badut (3 garis putih bertepi hitam lembut, sirip bundar)
+            anemone: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <linearGradient id="clownGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#fdba74"/>
+                            <stop offset="45%" stop-color="#f97316"/>
+                            <stop offset="100%" stop-color="#ea580c"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Ikan Badut (Clownfish akurat & menggemaskan) -->
+                    <g class="clownfish-hide smooth-trans" opacity="0">
+                        <!-- Ekor Bundar bertepi hitam lembut -->
+                        <path d="M108,176 Q82,150 76,176 Q82,202 108,176 Z" fill="#f97316" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+                        <!-- Sirip Punggung Bundar -->
+                        <path d="M126,152 Q146,128 168,144 Q182,134 192,150 Z" fill="#f97316" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                        <!-- Sirip Bawah -->
+                        <path d="M132,198 Q144,218 158,200 Z" fill="#f97316" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                        <!-- Tubuh Membulat -->
+                        <ellipse cx="158" cy="176" rx="46" ry="30" fill="url(#clownGrad)" stroke="#1e293b" stroke-width="3.5"/>
+                        <!-- 3 Garis Putih bertepi hitam lembut -->
+                        <path d="M122,154 Q128,176 122,198 Q131,200 132,196 Q137,176 132,152 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                        <path d="M148,147 Q156,176 148,205 L162,204 Q169,176 162,147 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                        <path d="M178,150 Q186,176 178,200 L187,196 Q194,176 187,154 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                        <!-- Sirip Dada Bundar -->
+                        <ellipse cx="164" cy="186" rx="11" ry="7" transform="rotate(18 164 186)" fill="#fdba74" stroke="#1e293b" stroke-width="2.8"/>
+                        <!-- Mata & Senyum -->
+                        <circle cx="189" cy="169" r="7" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+                        <circle cx="191" cy="169" r="4" fill="#0f172a"/>
+                        <circle cx="192.5" cy="167.2" r="1.5" fill="#ffffff"/>
+                        <path d="M194,183 Q199,187 203,181" fill="none" stroke="#431407" stroke-width="2.5" stroke-linecap="round"/>
+                    </g>
+                    <!-- Tentakel Anemon Kiri -->
+                    <g class="anemone-left smooth-slow">
+                        <path d="M114,236 Q88,152 110,114 M140,236 Q126,142 146,102" fill="none" stroke="#f472b6" stroke-width="22" stroke-linecap="round"/>
+                        <circle cx="110" cy="114" r="9.5" fill="#fef08a" stroke="#f59e0b" stroke-width="2"/>
+                        <circle cx="146" cy="102" r="9.5" fill="#fef08a" stroke="#f59e0b" stroke-width="2"/>
+                    </g>
+                    <!-- Tentakel Anemon Kanan -->
+                    <g class="anemone-right smooth-slow">
+                        <path d="M180,236 Q194,142 174,104 M206,236 Q232,152 210,118" fill="none" stroke="#e879f9" stroke-width="22" stroke-linecap="round"/>
+                        <circle cx="174" cy="104" r="9.5" fill="#fef08a" stroke="#f59e0b" stroke-width="2"/>
+                        <circle cx="210" cy="118" r="9.5" fill="#fef08a" stroke="#f59e0b" stroke-width="2"/>
+                    </g>
+                    <!-- Dasar Anemon -->
+                    <ellipse cx="160" cy="238" rx="68" ry="20" fill="#be185d" stroke="#831843" stroke-width="4"/>
+                </svg>
+            `,
+
+            // Level 3: Rumput Laut & Kuda Laut (Leher S elegan, moncong pipa panjang, jambul, ekor melingkar)
+            seaweed: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <linearGradient id="seahorseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fde047"/>
+                            <stop offset="60%" stop-color="#fbbf24"/>
+                            <stop offset="100%" stop-color="#d97706"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Kuda Laut Elegan -->
+                    <g class="seahorse-hide smooth-trans" opacity="0">
+                        <!-- Sirip Punggung Kecil -->
+                        <path d="M142,164 Q126,158 128,176 Q136,184 146,178 Z" fill="#fef08a" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/>
+                        <!-- Jambul Kepala -->
+                        <path d="M156,118 L150,106 L160,110 L166,100 L170,114 Z" fill="#f59e0b" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+                        <!-- Ekor Melingkar Rapi -->
+                        <path d="M158,196 C158,224 140,236 154,244 C168,250 176,238 172,226 C168,218 158,220 158,228" fill="none" stroke="url(#seahorseGrad)" stroke-width="11" stroke-linecap="round"/>
+                        <!-- Tubuh Melengkung Huruf S -->
+                        <path d="M156,116 C140,126 142,148 148,158 C134,174 144,200 162,202 C180,204 186,184 176,166 C166,150 176,144 186,142 L206,141 C211,141 211,134 206,133 L184,132 C180,120 170,112 156,116 Z"
+                              fill="url(#seahorseGrad)" stroke="#b45309" stroke-width="3.8" stroke-linejoin="round"/>
+                        <!-- Garis Perut -->
+                        <path d="M168,162 C178,174 176,192 162,196" fill="none" stroke="#fef9c3" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+                        <!-- Mata -->
+                        <circle cx="170" cy="128" r="5.5" fill="#ffffff" stroke="#78350f" stroke-width="1.5"/>
+                        <circle cx="171.5" cy="128" r="3" fill="#1e293b"/>
+                        <circle cx="172.5" cy="126.5" r="1.2" fill="#ffffff"/>
+                    </g>
+                    <!-- Rumpun Rumput Laut Kiri -->
+                    <g class="kelp-left smooth-slow">
+                        <path d="M136,246 Q96,170 132,96 Q146,72 122,52" fill="none" stroke="#10b981" stroke-width="28" stroke-linecap="round"/>
+                    </g>
+                    <!-- Rumpun Rumput Laut Kanan -->
+                    <g class="kelp-right smooth-slow">
+                        <path d="M184,246 Q224,170 188,96 Q174,72 198,52" fill="none" stroke="#34d399" stroke-width="28" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            `,
+
+            // Level 4: Peti Harta Karun & Gurita (Mantle ungu-pink berbintik, 8 tentakel melengkung berpenghisap)
+            chest: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <radialGradient id="octoGrad" cx="40%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#f0abfc"/>
+                            <stop offset="55%" stop-color="#d946ef"/>
+                            <stop offset="100%" stop-color="#a21caf"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- Gurita Ungu Lucu (8 Tentakel & Bintik Halus) -->
+                    <g class="octopus-hide smooth-trans" opacity="0">
+                        <!-- 8 Tentakel melengkung dengan penghisap -->
+                        <g stroke="#a21caf" stroke-width="3" stroke-linecap="round" fill="none">
+                            <path d="M126,176 Q100,192 94,174" stroke="#c026d3" stroke-width="10"/>
+                            <path d="M132,184 Q108,208 104,196" stroke="#c026d3" stroke-width="10"/>
+                            <path d="M142,190 Q126,216 128,204" stroke="#d946ef" stroke-width="10"/>
+                            <path d="M154,192 Q148,220 156,210" stroke="#d946ef" stroke-width="10"/>
+                            <path d="M166,192 Q172,220 164,210" stroke="#d946ef" stroke-width="10"/>
+                            <path d="M178,190 Q194,216 192,204" stroke="#d946ef" stroke-width="10"/>
+                            <path d="M188,184 Q212,208 216,196" stroke="#c026d3" stroke-width="10"/>
+                            <path d="M194,176 Q220,192 226,174" stroke="#c026d3" stroke-width="10"/>
+                        </g>
+                        <!-- Titik penghisap kecil -->
+                        <g fill="#fce7f3" opacity="0.9">
+                            <circle cx="102" cy="184" r="2.2"/><circle cx="112" cy="198" r="2.2"/>
+                            <circle cx="132" cy="204" r="2.2"/><circle cx="152" cy="210" r="2.2"/>
+                            <circle cx="168" cy="210" r="2.2"/><circle cx="188" cy="204" r="2.2"/>
+                            <circle cx="208" cy="198" r="2.2"/><circle cx="218" cy="184" r="2.2"/>
+                        </g>
+                        <!-- Kepala Bulat Besar (Mantle) -->
+                        <ellipse cx="160" cy="152" rx="44" ry="40" fill="url(#octoGrad)" stroke="#86198f" stroke-width="4.5"/>
+                        <!-- Bintik halus di kepala -->
+                        <circle cx="134" cy="130" r="5" fill="#fae8ff" opacity="0.5"/>
+                        <circle cx="146" cy="122" r="3.5" fill="#fae8ff" opacity="0.5"/>
+                        <circle cx="182" cy="128" r="4.5" fill="#fae8ff" opacity="0.45"/>
+                        <!-- Mata besar menggemaskan -->
+                        <circle cx="143" cy="156" r="10.5" fill="#ffffff" stroke="#701a75" stroke-width="2"/>
+                        <circle cx="177" cy="156" r="10.5" fill="#ffffff" stroke="#701a75" stroke-width="2"/>
+                        <circle cx="144" cy="156" r="5.8" fill="#1e293b"/>
+                        <circle cx="176" cy="156" r="5.8" fill="#1e293b"/>
+                        <circle cx="146" cy="153.5" r="2.2" fill="#ffffff"/>
+                        <circle cx="178" cy="153.5" r="2.2" fill="#ffffff"/>
+                        <circle cx="132" cy="168" r="6" fill="#f9a8d4" opacity="0.8"/>
+                        <circle cx="188" cy="168" r="6" fill="#f9a8d4" opacity="0.8"/>
+                        <path d="M148,172 Q160,185 172,172" fill="none" stroke="#701a75" stroke-width="3.8" stroke-linecap="round"/>
+                    </g>
+                    <!-- Badan Peti -->
+                    <rect x="76" y="158" width="168" height="86" rx="14" fill="#b45309" stroke="#78350f" stroke-width="5"/>
+                    <rect x="116" y="158" width="18" height="86" fill="#facc15"/>
+                    <rect x="186" y="158" width="18" height="86" fill="#facc15"/>
+                    <rect x="146" y="148" width="28" height="28" rx="6" fill="#fef08a" stroke="#ca8a04" stroke-width="4"/>
+                    <!-- Tutup Peti -->
+                    <g class="chest-lid smooth-slow">
+                        <path d="M70,162 Q70,98 160,98 Q250,98 250,162 Z" fill="#d97706" stroke="#78350f" stroke-width="5"/>
+                        <rect x="116" y="100" width="18" height="62" fill="#facc15"/>
+                        <rect x="186" y="100" width="18" height="62" fill="#facc15"/>
+                    </g>
+                </svg>
+            `,
+
+            // Level 5: Gelembung Ajaib & Penyu Laut (Tempurung heksagon zaitun, sirip dayung panjang)
+            bubble: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <radialGradient id="turtleShellGrad" cx="40%" cy="35%" r="70%">
+                            <stop offset="0%" stop-color="#84cc16"/>
+                            <stop offset="60%" stop-color="#4d7c0f"/>
+                            <stop offset="100%" stop-color="#365314"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- Penyu Laut -->
+                    <g class="turtle-hide smooth-trans" opacity="0.28">
+                        <!-- Sirip Belakang -->
+                        <ellipse cx="136" cy="202" rx="14" ry="8" transform="rotate(-35 136 202)" fill="#86efac" stroke="#166534" stroke-width="3.2"/>
+                        <ellipse cx="184" cy="202" rx="14" ry="8" transform="rotate(35 184 202)" fill="#86efac" stroke="#166534" stroke-width="3.2"/>
+                        <!-- Sirip Depan Panjang seperti dayung -->
+                        <path d="M126,148 Q74,116 66,140 Q70,166 122,166 Z" fill="#86efac" stroke="#166534" stroke-width="3.5" stroke-linejoin="round"/>
+                        <path d="M194,148 Q246,116 254,140 Q250,166 198,166 Z" fill="#86efac" stroke="#166534" stroke-width="3.5" stroke-linejoin="round"/>
+                        <!-- Kepala Hijau Muda -->
+                        <circle cx="160" cy="108" r="24" fill="#a7f3d0" stroke="#166534" stroke-width="3.8"/>
+                        <circle cx="151" cy="104" r="5" fill="#1e293b"/>
+                        <circle cx="169" cy="104" r="5" fill="#1e293b"/>
+                        <circle cx="152.5" cy="102.5" r="1.8" fill="#ffffff"/>
+                        <circle cx="170.5" cy="102.5" r="1.8" fill="#ffffff"/>
+                        <path d="M153,116 Q160,122 167,116" fill="none" stroke="#14532d" stroke-width="2.8" stroke-linecap="round"/>
+                        <!-- Tempurung Zaitun Berpola Heksagon -->
+                        <ellipse cx="160" cy="166" rx="46" ry="42" fill="url(#turtleShellGrad)" stroke="#1a2e05" stroke-width="4.5"/>
+                        <polygon points="160,142 178,152 178,172 160,182 142,172 142,152" fill="#a3e635" stroke="#365314" stroke-width="3" opacity="0.9"/>
+                        <path d="M160,142 L160,124 M178,152 L198,144 M178,172 L198,184 M160,182 L160,208 M142,172 L122,184 M142,152 L122,144" stroke="#365314" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+                    <!-- Gelembung Besar Penutup -->
+                    <g class="big-bubble-cover smooth-trans">
+                        <circle cx="160" cy="154" r="98" fill="rgba(186, 230, 253, 0.55)" stroke="#ffffff" stroke-width="7"/>
+                        <ellipse cx="122" cy="114" rx="24" ry="12" transform="rotate(-35 122 114)" fill="#ffffff" opacity="0.85"/>
+                        <circle cx="146" cy="96" r="8" fill="#ffffff" opacity="0.7"/>
+                    </g>
+                </svg>
+            `,
+
+            // Level 6: Batu Karang & Bintang Laut (5 lengan gemuk berujung tumpul, bintik pastel, oranye-koral)
+            rock: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <radialGradient id="starGrad" cx="45%" cy="35%" r="70%">
+                            <stop offset="0%" stop-color="#fdba74"/>
+                            <stop offset="55%" stop-color="#fb7185"/>
+                            <stop offset="100%" stop-color="#f43f5e"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- Bintang Laut 5 Lengan Gemuk Tumpul -->
+                    <g class="starfish-hide smooth-trans" opacity="0">
+                        <path d="M160,88 C170,88 176,120 182,126 C188,132 222,124 224,136 C226,148 196,162 194,170 C192,178 208,210 196,216 C184,222 168,192 160,192 C152,192 136,222 124,216 C112,210 128,178 126,170 C124,162 94,148 96,136 C98,124 132,132 138,126 C144,120 150,88 160,88 Z"
+                              fill="url(#starGrad)" stroke="#be123c" stroke-width="4.5" stroke-linejoin="round"/>
+                        <!-- Bintik pastel -->
+                        <g fill="#fef3c7" opacity="0.85">
+                            <circle cx="160" cy="112" r="4"/><circle cx="160" cy="126" r="2.8"/>
+                            <circle cx="204" cy="140" r="3.8"/><circle cx="188" cy="146" r="2.8"/>
+                            <circle cx="116" cy="140" r="3.8"/><circle cx="132" cy="146" r="2.8"/>
+                            <circle cx="186" cy="194" r="3.5"/><circle cx="134" cy="194" r="3.5"/>
+                        </g>
+                        <!-- Wajah Ceria -->
+                        <circle cx="146" cy="154" r="7.5" fill="#1e293b"/>
+                        <circle cx="174" cy="154" r="7.5" fill="#1e293b"/>
+                        <circle cx="148" cy="151.5" r="2.5" fill="#ffffff"/>
+                        <circle cx="176" cy="151.5" r="2.5" fill="#ffffff"/>
+                        <circle cx="136" cy="164" r="5.5" fill="#fda4af" opacity="0.8"/>
+                        <circle cx="184" cy="164" r="5.5" fill="#fda4af" opacity="0.8"/>
+                        <path d="M150,166 Q160,175 170,166" fill="none" stroke="#881337" stroke-width="3.5" stroke-linecap="round"/>
+                    </g>
+                    <!-- Batu Karang Penutup -->
+                    <g class="rock-cover smooth-slow">
+                        <path d="M72,226 Q68,128 156,118 Q242,118 248,226 Z" fill="#94a3b8" stroke="#475569" stroke-width="5"/>
+                        <ellipse cx="128" cy="156" rx="18" ry="10" fill="#cbd5e1" opacity="0.7"/>
+                        <circle cx="192" cy="184" r="14" fill="#64748b" opacity="0.5"/>
+                    </g>
+                </svg>
+            `,
+
+            // Level 7: Gua Kecil & Ikan Buntal (Sangat bulat, duri segitiga tumpul, mulut 'o', sirip kecil)
+            cave: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <radialGradient id="pufferGrad" cx="45%" cy="35%" r="70%">
+                            <stop offset="0%" stop-color="#fef9c3"/>
+                            <stop offset="55%" stop-color="#fde047"/>
+                            <stop offset="100%" stop-color="#eab308"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- Gua Batu -->
+                    <path d="M52,240 Q56,82 160,72 Q264,82 268,240 Z" fill="#64748b" stroke="#334155" stroke-width="5"/>
+                    <path d="M88,240 Q94,122 160,116 Q226,122 232,240 Z" fill="#0f172a"/>
+                    <!-- Mata Mengintip di dalam gelap -->
+                    <g class="cave-eyes smooth-trans">
+                        <circle cx="142" cy="184" r="12" fill="#fef08a"/>
+                        <circle cx="178" cy="184" r="12" fill="#fef08a"/>
+                        <circle cx="142" cy="184" r="6" fill="#0f172a"/>
+                        <circle cx="178" cy="184" r="6" fill="#0f172a"/>
+                    </g>
+                    <!-- Ikan Buntal Mengembang Lucu -->
+                    <g class="puffer-hide smooth-trans" opacity="0">
+                        <!-- Duri segitiga kecil tumpul di sekeliling tubuh -->
+                        <g fill="#fde047" stroke="#ca8a04" stroke-width="2.5" stroke-linejoin="round">
+                            <polygon points="160,120 153,134 167,134"/>
+                            <polygon points="160,232 153,218 167,218"/>
+                            <polygon points="104,176 118,169 118,183"/>
+                            <polygon points="216,176 202,169 202,183"/>
+                            <polygon points="120,136 135,140 126,150"/>
+                            <polygon points="200,136 185,140 194,150"/>
+                            <polygon points="120,216 135,212 126,202"/>
+                            <polygon points="200,216 185,212 194,202"/>
+                        </g>
+                        <!-- Sirip kecil samping -->
+                        <ellipse cx="110" cy="178" rx="12" ry="8" transform="rotate(-15 110 178)" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+                        <ellipse cx="210" cy="178" rx="12" ry="8" transform="rotate(15 210 178)" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+                        <!-- Tubuh sangat bulat -->
+                        <circle cx="160" cy="176" r="46" fill="url(#pufferGrad)" stroke="#a16207" stroke-width="4.5"/>
+                        <!-- Perut krem -->
+                        <path d="M126,192 Q160,224 194,192 Q160,206 126,192 Z" fill="#fef9c3" opacity="0.9"/>
+                        <!-- Pipi kembung -->
+                        <circle cx="132" cy="182" r="8" fill="#fda4af" opacity="0.55"/>
+                        <circle cx="188" cy="182" r="8" fill="#fda4af" opacity="0.55"/>
+                        <!-- Mata -->
+                        <circle cx="142" cy="166" r="9" fill="#ffffff" stroke="#854d0e" stroke-width="2"/>
+                        <circle cx="178" cy="166" r="9" fill="#ffffff" stroke="#854d0e" stroke-width="2"/>
+                        <circle cx="142" cy="166" r="5" fill="#1e293b"/>
+                        <circle cx="178" cy="166" r="5" fill="#1e293b"/>
+                        <circle cx="143.5" cy="164" r="1.8" fill="#ffffff"/>
+                        <circle cx="179.5" cy="164" r="1.8" fill="#ffffff"/>
+                        <!-- Mulut mungil huruf 'o' -->
+                        <circle cx="160" cy="182" r="7" fill="#fb7185" stroke="#9f1239" stroke-width="2.8"/>
+                    </g>
+                </svg>
+            `,
+
+            // Level 8: Ubur-ubur Pemalu (Kubah pastel transparan bergradasi, lipatan bawah bergelombang, tentakel lembut)
+            jellyfish: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <radialGradient id="jellyBellGrad" cx="45%" cy="25%" r="75%">
+                            <stop offset="0%" stop-color="#fdf2f8" stop-opacity="0.95"/>
+                            <stop offset="50%" stop-color="#f9a8d4" stop-opacity="0.88"/>
+                            <stop offset="100%" stop-color="#c084fc" stop-opacity="0.85"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- Tubuh Ubur-ubur -->
+                    <g class="jelly-glow-body smooth-trans">
+                        <!-- Tentakel panjang melambai halus -->
+                        <g fill="none" stroke-linecap="round">
+                            <path d="M122,184 Q108,214 126,242 T118,266" stroke="#f9a8d4" stroke-width="8" opacity="0.9"/>
+                            <path d="M144,188 Q136,222 150,248 T142,272" stroke="#e879f9" stroke-width="7" opacity="0.85"/>
+                            <path d="M168,188 Q178,222 164,248 T172,272" stroke="#e879f9" stroke-width="7" opacity="0.85"/>
+                            <path d="M196,184 Q210,214 192,242 T200,266" stroke="#f9a8d4" stroke-width="8" opacity="0.9"/>
+                        </g>
+                        <!-- Kubah Payung (Bell) dengan lipatan bawah bergelombang -->
+                        <path d="M98,176 C98,108 222,108 222,176 Q208,192 192,180 Q176,194 160,180 Q144,194 128,180 Q112,192 98,176 Z"
+                              fill="url(#jellyBellGrad)" stroke="#be185d" stroke-width="4" stroke-linejoin="round"/>
+                        <!-- Kilap cahaya lembut di kubah -->
+                        <ellipse cx="138" cy="134" rx="20" ry="9" transform="rotate(-22 138 134)" fill="#ffffff" opacity="0.65"/>
+                        <!-- Ekspresi Malu (Mata merem) -->
+                        <g class="jelly-shy-face smooth-trans">
+                            <path d="M132,158 Q142,166 152,158 M168,158 Q178,166 188,158" fill="none" stroke="#831843" stroke-width="4" stroke-linecap="round"/>
+                        </g>
+                        <!-- Ekspresi Senang Lebar -->
+                        <g class="jelly-happy-face smooth-trans" opacity="0">
+                            <circle cx="140" cy="156" r="8" fill="#1e293b"/>
+                            <circle cx="180" cy="156" r="8" fill="#1e293b"/>
+                            <circle cx="142" cy="153" r="3" fill="#ffffff"/>
+                            <circle cx="182" cy="153" r="3" fill="#ffffff"/>
+                            <circle cx="128" cy="164" r="5" fill="#fbcfe8"/>
+                            <circle cx="192" cy="164" r="5" fill="#fbcfe8"/>
+                            <path d="M148,168 Q160,180 172,168" fill="none" stroke="#831843" stroke-width="4" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                    <!-- Karang Kecil Penutup Depan -->
+                    <g class="jelly-cover smooth-slow">
+                        <path d="M104,242 Q126,184 160,192 Q194,184 216,242 Z" fill="#fb7185" stroke="#be123c" stroke-width="4"/>
+                    </g>
+                </svg>
+            `,
+
+            // Level 9: Botol Pesan & Lumba-lumba (Anatomi khas: melon dahi bulat, rostrum moncong tersenyum, dorsal fin melengkung, flippers, perut krem, fluke horizontal)
+            bottle: `
+                <svg viewBox="0 0 320 300" class="w-full h-full drop-shadow-xl">
+                    <defs>
+                        <linearGradient id="dolphinBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#60a5fa"/>
+                            <stop offset="55%" stop-color="#3b82f6"/>
+                            <stop offset="100%" stop-color="#2563eb"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Lumba-lumba dengan anatomi akurat -->
+                    <g class="dolphin-hide smooth-trans" opacity="0">
+                        <!-- Sirip Punggung Melengkung Khas (Dorsal Fin) -->
+                        <path d="M140,148 Q128,118 112,120 Q126,138 122,154 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
+                        <!-- Ekor Horizontal Melengkung (Fluke) -->
+                        <path d="M98,196 Q72,188 64,202 Q78,208 94,204 Q88,218 76,226 Q98,224 108,208 Z" fill="#3b82f6" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
+                        <!-- Tubuh Melengkung Elegan dengan Dahi Bulat (Melon) & Moncong Panjang (Rostrum) -->
+                        <path d="M98,202 C106,158 148,136 184,146 C202,150 210,162 214,172 L238,180 C244,182 242,190 234,190 L208,186 C198,200 164,210 128,204 Z"
+                              fill="url(#dolphinBodyGrad)" stroke="#1e3a8a" stroke-width="3.8" stroke-linejoin="round"/>
+                        <!-- Perut Putih Krem -->
+                        <path d="M126,200 C162,204 192,196 208,182 L226,184 C208,188 184,190 164,188 C144,186 130,192 126,200 Z" fill="#f8fafc"/>
+                        <!-- Sirip Dada (Flippers) Agak Panjang -->
+                        <path d="M170,188 Q158,218 142,216 Q150,198 158,188 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
+                        <!-- Mata Lucu -->
+                        <circle cx="196" cy="166" r="5" fill="#0f172a"/>
+                        <circle cx="197.5" cy="164.5" r="1.8" fill="#ffffff"/>
+                        <!-- Garis Senyum Panjang di Rostrum -->
+                        <path d="M236,186 Q216,186 202,178" fill="none" stroke="#1e3a8a" stroke-width="2.6" stroke-linecap="round"/>
+                    </g>
+                    <!-- Botol Kaca -->
+                    <rect x="112" y="138" width="96" height="106" rx="28" fill="rgba(224, 242, 254, 0.78)" stroke="#ffffff" stroke-width="6"/>
+                    <rect x="138" y="96" width="44" height="46" rx="8" fill="rgba(224, 242, 254, 0.78)" stroke="#ffffff" stroke-width="5"/>
+                    <!-- Tutup Gabus -->
+                    <g class="bottle-cork smooth-trans">
+                        <rect x="134" y="72" width="52" height="32" rx="8" fill="#d97706" stroke="#78350f" stroke-width="4"/>
+                    </g>
+                </svg>
+            `
+        };
+
+        /* =========================================================
+           4. DATA 10 LEVEL VARIASI CILUKBA LAUT
+           ========================================================= */
+        const LEVELS = [
+            {
+                id: 1, emoji: '🐚',
+                prompt: 'Ketuk kerangnya ya! Siapa yang bersembunyi?',
+                foundText: 'Cilukba! Ada kepiting lucu!',
+                items: [{ key: 'shell', found: 'Cilukba! Ada kepiting lucu!' }]
+            },
+            {
+                id: 2, emoji: '🐠',
+                prompt: 'Ketuk anemon lautnya! Siapa di baliknya?',
+                foundText: 'Cilukba! Hai ikan badut!',
+                items: [{ key: 'anemone', found: 'Cilukba! Hai ikan badut!' }]
+            },
+            {
+                id: 3, emoji: '🌿',
+                prompt: 'Ketuk rumput lautnya! Yuk kita intip!',
+                foundText: 'Cilukba! Ada kuda laut kuning!',
+                items: [{ key: 'seaweed', found: 'Cilukba! Ada kuda laut kuning!' }]
+            },
+            {
+                id: 4, emoji: '🐙',
+                prompt: 'Ketuk peti harta karunnya! Apa isinya ya?',
+                foundText: 'Cilukba! Gurita ungu tertawa ceria!',
+                items: [{ key: 'chest', found: 'Cilukba! Gurita ungu tertawa ceria!' }]
+            },
+            {
+                id: 5, emoji: '🫧',
+                prompt: 'Pecahkan gelembung besarnya! Tap tap!',
+                foundText: 'Cilukba! Bayi penyu melambai!',
+                items: [{ key: 'bubble', found: 'Cilukba! Bayi penyu melambai!' }]
+            },
+            {
+                id: 6, emoji: '⭐',
+                prompt: 'Geser batu karangnya ya! Siapa yang tidur?',
+                foundText: 'Cilukba! Bintang laut melompat senang!',
+                items: [{ key: 'rock', found: 'Cilukba! Bintang laut melompat senang!' }]
+            },
+            {
+                id: 7, emoji: '🐡',
+                prompt: 'Ketuk gua kecilnya! Ada mata mengintip!',
+                foundText: 'Cilukba! Ikan buntal mengembang lucu!',
+                items: [{ key: 'cave', found: 'Cilukba! Ikan buntal mengembang lucu!' }]
+            },
+            {
+                id: 8, emoji: '🪼',
+                prompt: 'Ketuk ubur-ubur pemalunya pelan-pelan ya!',
+                foundText: 'Cilukba! Ubur-uburnya tersenyum lebar!',
+                items: [{ key: 'jellyfish', found: 'Cilukba! Ubur-uburnya tersenyum lebar!' }]
+            },
+            {
+                id: 9, emoji: '🐬',
+                prompt: 'Buka tutup botolnya! Siapa yang melompat?',
+                foundText: 'Cilukba! Lumba-lumba kecil ceria!',
+                items: [{ key: 'bottle', found: 'Cilukba! Lumba-lumba kecil ceria!' }]
+            },
+            {
+                id: 10, emoji: '🎉',
+                prompt: 'Pesta Cilukba! Ketuk ketiga benda laut ini!',
+                foundText: 'Hore! Kamu menemukan semua teman laut!',
+                items: [
+                    { key: 'shell', found: 'Cilukba! Ada kepiting lucu!' },
+                    { key: 'bottle', found: 'Cilukba! Lumba-lumba kecil ceria!' },
+                    { key: 'anemone', found: 'Cilukba! Hai ikan badut!' }
+                ]
+            }
+        ];
+
+        /* =========================================================
+           5. LOGIKA PERMAINAN & RENDERING
+           ========================================================= */
+        let currentLevelIndex = 0;
+        let exploredLevels = new Set();
+
+        function createBgBubbles() {
+            const c = document.getElementById('bg-bubbles-container');
+            for (let i = 0; i < 16; i++) {
+                const b = document.createElement('div');
+                b.className = 'bg-bubble';
+                const s = 14 + Math.random() * 34;
+                b.style.width = `${s}px`;
+                b.style.height = `${s}px`;
+                b.style.left = `${Math.random() * 100}vw`;
+                b.style.animationDuration = `${8 + Math.random() * 10}s`;
+                b.style.animationDelay = `${Math.random() * 8}s`;
+                c.appendChild(b);
+            }
+        }
+
+        function renderLevelSelector() {
+            const container = document.getElementById('level-selector');
+            container.innerHTML = '';
+            LEVELS.forEach((lvl, idx) => {
+                const btn = document.createElement('button');
+                const isActive = idx === currentLevelIndex;
+                const isDone = exploredLevels.has(lvl.id);
+                btn.className = `lvl-pill shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full font-bold text-base sm:text-lg flex items-center justify-center relative border-2 border-white ${
+                    isActive ? 'active-level' : isDone ? 'bg-emerald-400 text-white' : 'bg-white/85 text-sky-800'
+                }`;
+                btn.textContent = lvl.id;
+                if (isDone) {
+                    const star = document.createElement('span');
+                    star.className = 'absolute -top-1.5 -right-1 text-xs drop-shadow';
+                    star.textContent = '⭐';
+                    btn.appendChild(star);
+                }
+                btn.onclick = () => loadLevel(idx);
+                container.appendChild(btn);
+            });
+        }
+
+        function setBanner(emoji, text) {
+            const banner = document.getElementById('instruction-banner');
+            document.getElementById('instruction-emoji').textContent = emoji;
+            document.getElementById('instruction-text').textContent = text;
+            banner.classList.remove('peek-banner-pop');
+            void banner.offsetWidth;
+            banner.classList.add('peek-banner-pop');
+        }
+
+        function loadLevel(idx) {
+            currentLevelIndex = idx;
+            const lvl = LEVELS[idx];
+            document.getElementById('header-level-badge').textContent = `${lvl.id}/10`;
+            setBanner(lvl.emoji, lvl.prompt);
+            renderLevelSelector();
+
+            const stage = document.getElementById('stage-container');
+            stage.innerHTML = '';
+
+            const isMulti = lvl.items.length > 1;
+            lvl.items.forEach((item) => {
+                const slot = document.createElement('div');
+                slot.className = `peekaboo-slot pulse-invite flex items-center justify-center ${
+                    isMulti
+                        ? 'w-32 h-32 sm:w-48 sm:h-48 md:w-64 md:h-64'
+                        : 'w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96'
+                }`;
+                slot.innerHTML = OBJECT_SVGS[item.key];
+                slot.addEventListener('click', (e) => handleToggleObject(slot, item, lvl, e));
+                stage.appendChild(slot);
+            });
+
+            speakText(lvl.prompt);
+        }
+
+        function handleToggleObject(slot, item, lvl, event) {
+            const rect = slot.getBoundingClientRect();
+            const stageRect = fxCanvas.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2 - stageRect.left;
+            const cy = rect.top + rect.height / 2 - stageRect.top;
+
+            const willOpen = !slot.classList.contains('is-open');
+            if (willOpen) {
+                slot.classList.add('is-open');
+                slot.classList.remove('pulse-invite');
+                playPop();
+                setTimeout(playPeekabooChime, 160);
+                spawnBurst(cx, cy);
+                setBanner('🎉', item.found);
+                speakText(item.found);
+
+                exploredLevels.add(lvl.id);
+                renderLevelSelector();
+            } else {
+                slot.classList.remove('is-open');
+                slot.classList.add('pulse-invite');
+                playHideSound();
+                setBanner(lvl.emoji, 'Sembunyi lagi! Ketuk untuk cilukba!');
+                speakText('Sembunyi lagi! Ketuk untuk cilukba!');
+            }
+        }
+
+        function prevLevel() {
+            playPop();
+            const nextIdx = (currentLevelIndex - 1 + LEVELS.length) % LEVELS.length;
+            loadLevel(nextIdx);
+        }
+
+        function nextLevel() {
+            playPop();
+            const nextIdx = (currentLevelIndex + 1) % LEVELS.length;
+            loadLevel(nextIdx);
+        }
+
+        /* Inisialisasi saat halaman dimuat */
+        window.addEventListener('load', () => {
+            createBgBubbles();
+            resizeFxCanvas();
+            animateFx();
+            loadLevel(0);
+        });
+    </script>
+</body>
+</html>
