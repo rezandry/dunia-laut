@@ -272,20 +272,20 @@
     </main>
 
     <!-- Navigasi Bawah -->
-    <footer class="relative z-20 w-full px-2 sm:px-4 pb-2.5 pt-1 flex items-center justify-center gap-2 sm:gap-3">
+    <footer class="relative z-20 w-full px-2 sm:px-4 pb-4 sm:pb-2.5 pt-2 sm:pt-1 flex items-center justify-center gap-2 sm:gap-3">
         <button onclick="prevLevel()" aria-label="Sebelumnya"
-            class="bubble-btn bg-white/90 hover:bg-white text-sky-700 rounded-full w-11 h-11 sm:w-13 sm:h-13 flex items-center justify-center border-2 border-sky-200 shrink-0">
+            class="bubble-btn bg-white/90 hover:bg-white text-sky-700 rounded-full w-12 h-12 sm:w-13 sm:h-13 flex items-center justify-center border-2 border-sky-200 shrink-0">
             <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
             </svg>
         </button>
 
-        <div id="level-selector" class="level-strip flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-[66vw] sm:max-w-[72vw] py-1 px-2 bg-white/25 backdrop-blur-sm border-2 border-white/45 rounded-full">
+        <div id="level-selector" class="level-strip flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-[60vw] sm:max-w-[72vw] py-2 px-2 bg-white/25 backdrop-blur-sm border-2 border-white/45 rounded-full">
             <!-- Tombol level 1-10 -->
         </div>
 
         <button onclick="nextLevel()" aria-label="Berikutnya"
-            class="bubble-btn bg-emerald-400 hover:bg-emerald-300 text-white rounded-full w-11 h-11 sm:w-13 sm:h-13 flex items-center justify-center border-2 border-white shrink-0">
+            class="bubble-btn bg-emerald-400 hover:bg-emerald-300 text-white rounded-full w-12 h-12 sm:w-13 sm:h-13 flex items-center justify-center border-2 border-white shrink-0">
             <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
             </svg>
@@ -918,7 +918,7 @@
                 const btn = document.createElement('button');
                 const isActive = idx === currentLevelIndex;
                 const isDone = completedLevels.has(lvl.id);
-                btn.className = `lvl-pill shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-full font-bold text-sm sm:text-base flex items-center justify-center relative border-2 border-white ${
+                btn.className = `lvl-pill shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full font-bold text-base sm:text-base flex items-center justify-center relative border-2 border-white ${
                     isActive ? 'active-level' : isDone ? 'bg-emerald-400 text-white' : 'bg-white/85 text-sky-800'
                 }`;
                 btn.textContent = lvl.id;
