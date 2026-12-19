@@ -4,45 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     
-    <!-- PWA Meta Tags -->
     <meta name="description" content="Dunia Laut - Game Edukatif Interaktif untuk Balita dan Anak-anak">
-    <meta name="theme-color" content="#0284c7">
-    <meta name="web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Dunia Laut">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%230284c7' width='180' height='180' rx='40'/><text x='90' y='90' font-size='100' fill='white' text-anchor='middle' dominant-baseline='middle' font-family='Fredoka, sans-serif' font-weight='700'>🌊</text></svg>">
-    <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230284c7' width='192' height='192' rx='45'/><text x='96' y='96' font-size='120' fill='white' text-anchor='middle' dominant-baseline='middle' font-family='Fredoka, sans-serif' font-weight='700'>🌊</text></svg>">
     <title>Kelompokkan Laut! - Permainan Sorting & Matching Balita</title>
     <!-- Tailwind CSS -->
-        // Register Service Worker for PWA support
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                try {
-                    // Get the base path - handle both local development and GitHub Pages deployment
-                    const basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
-                    const swPath = basePath + 'sw.js';
-                    
-                    console.log('Attempting to register Service Worker:');
-                    console.log('  Current URL:', window.location.href);
-                    console.log('  Pathname:', window.location.pathname);
-                    console.log('  Base path:', basePath);
-                    console.log('  SW path:', swPath);
-                    
-                    navigator.serviceWorker.register(swPath, { scope: basePath })
-                        .then((registration) => {
-                            console.log('✓ Service Worker registered successfully:', registration);
-                        })
-                        .catch((error) => {
-                            console.error('✗ Service Worker registration failed:');
-                            console.error('  Error:', error.message);
-                            console.error('  Error type:', error.name);
-                        });
-                } catch (error) {
-                    console.error('Service Worker registration exception:', error);
-                }
-            });
-        }
 
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font bulat ramah anak -->
@@ -1183,18 +1148,6 @@
             animateFx();
             loadLevel(0);
         });
-        // Register Service Worker for PWA support
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                const basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1); const swPath = basePath + 'sw.js'; navigator.serviceWorker.register(swPath, { scope: basePath })
-                    .then((registration) => {
-                        console.log('Service Worker registered');
-                    })
-                    .catch((error) => {
-                        console.log('Service Worker registration failed', error);
-                    });
-            });
-        }
 
     </script>
 </body>
